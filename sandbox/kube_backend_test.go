@@ -121,12 +121,15 @@ func TestKubeExecCreatesIsolatedTaskAndRunsCommand(t *testing.T) {
 	if got := f.lastExec(); strings.Join(got, "\x00") != strings.Join(wantArgv, "\x00") {
 		t.Fatalf("exec argv\n got %q\nwant %q", got, wantArgv)
 	}
-	// Before the first command, the network paths were probed in both pods.
+	// Before the first command the network paths are probed in both pods
+	// (worker,egress-proxy,worker,egress-proxy), then the non-root exec Workdir
+	// (/workspace/sub) is created in the worker, and finally the command runs in
+	// the worker: worker,worker.
 	f.mu.Lock()
 	probes := strings.Join(f.execContainers, ",")
 	firstProbe := strings.Join(f.execs[0], " ")
 	f.mu.Unlock()
-	if probes != "worker,egress-proxy,worker,egress-proxy,worker" || !strings.Contains(firstProbe, "/dev/tcp/"+clusterIP+"/3128") {
+	if probes != "worker,egress-proxy,worker,egress-proxy,worker,worker" || !strings.Contains(firstProbe, "/dev/tcp/"+clusterIP+"/3128") {
 		t.Fatalf("network probes = %s (%s)", probes, firstProbe)
 	}
 	if sel := dig(svc, "spec", "selector").(map[string]any); sel[LabelComponent] != ComponentProxy || sel[LabelTaskHash] != h {
