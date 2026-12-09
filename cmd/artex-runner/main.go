@@ -217,6 +217,10 @@ func buildBackend() (sandbox.Backend, error) {
 		if dh := strings.TrimSpace(os.Getenv("DOCKER_HOST")); strings.HasPrefix(dh, "unix://") {
 			sock = strings.TrimPrefix(dh, "unix://")
 		}
+		log.Printf("[runner] backend=docker socket=%s", sock)
+		if strings.TrimSpace(os.Getenv(sandbox.EnvRawEgress)) == "1" {
+			log.Printf("[runner] WARNING: %s=1 — workers get CAP_NET_RAW, no-new-privileges off, and a routed network; the sandbox network isolation is reduced", sandbox.EnvRawEgress)
+		}
 		adbEndpoints, droppedADB := sandbox.ParseADBAllowEndpoints(os.Getenv("ARTEX_ADB_ENDPOINTS"))
 		if len(droppedADB) > 0 {
 			log.Printf("[runner] ignoring invalid ARTEX_ADB_ENDPOINTS entries: %s", strings.Join(droppedADB, ","))
@@ -277,6 +281,7 @@ func buildBackend() (sandbox.Backend, error) {
 			ObserveDockerMemory:         observeDockerMemory,
 			EgressUpstreamProxy:         upstreamProxy,
 			AllowUnisolatedPodmanBridge: allowUnisolatedPodman,
+			RawEgress:                   strings.TrimSpace(os.Getenv(sandbox.EnvRawEgress)) == "1",
 		}), nil
 	case sandbox.BackendKubernetes:
 		if upstreamProxy != "" {

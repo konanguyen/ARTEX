@@ -47,6 +47,11 @@ type DockerConfig struct {
 	HostKeysRoot      string                // host path backing KeysRoot, for the refused-roots gate
 	TaskNetPrefix     string                // default artex-task-
 	EgressNet         string                // default egress-net
+	// RawEgress opts out of the worker's default network isolation (EnvRawEgress):
+	// the worker gets CAP_NET_RAW, no-new-privileges is dropped, and its per-task
+	// network is created non-internal so it has a route. This lets raw/UDP scans
+	// (nmap -sU) run but deliberately weakens the sandbox. Off by default.
+	RawEgress bool
 	// TaskDNS overrides the DNS servers of the egress proxy. The worker does
 	// not resolve names, so it keeps no DNS configuration. Empty keeps
 	// Docker's default (the embedded resolver at 127.0.0.11). On Docker
@@ -1690,6 +1695,21 @@ func (b *DockerBackend) localTaskDir(taskID string) string {
 	return filepath.Join(b.cfg.WorkspaceRoot, taskID)
 }
 
+// applyRawEgress mutates a worker container spec to grant CAP_NET_RAW, drop
+// no-new-privileges (so the stock nmap's cap_net_raw file capability can take
+// effect), and set ARTEX_SANDBOX_RAW_EGRESS=1 so the in-worker nmap shim passes
+// raw/UDP scans through to the stock nmap. It is the opt-in weakening behind
+// DockerConfig.RawEgress; the per-task network must also be created non-internal.
+func applyRawEgress(spec map[string]any) {
+	if hc, ok := spec["HostConfig"].(map[string]any); ok {
+		hc["CapAdd"] = []string{"NET_RAW"}
+		hc["SecurityOpt"] = []string{}
+	}
+	if env, ok := spec["Env"].([]string); ok {
+		spec["Env"] = append(env, EnvRawEgress+"=1")
+	}
+}
+
 // workerLocalWorkdir maps a validated exec Workdir (/workspace or /workspace/<sub>,
 // confined by ValidateExecRequest) to its path on the runner's filesystem under
 // localRoot, the dir bound at /workspace in the worker. It returns "" for /workspace
@@ -2370,6 +2390,9 @@ func (b *DockerBackend) ensureTaskStateCaptureAdmitted(ctx context.Context, tc *
 				hc["GroupAdd"] = groups
 			}
 		}
+		if b.cfg.RawEgress {
+			applyRawEgress(workerSpec)
+		}
 		wid, err := b.createContainer(ctx, workerName, workerSpec)
 		if err != nil {
 			return nil, err
@@ -2426,7 +2449,9 @@ func (b *DockerBackend) ensureProxyLocked(ctx context.Context, tc *taskContainer
 	}
 
 	// Ensure per-task internal network (no direct egress) and shared egress-net for the proxy.
-	if err := b.ensureNetwork(ctx, netName, true, taskID); err != nil {
+	// The per-task network is internal (no route off-box) unless raw egress is
+	// opted in, in which case the worker needs a route to reach scan targets.
+	if err := b.ensureNetwork(ctx, netName, !b.cfg.RawEgress, taskID); err != nil {
 		return err
 	}
 	if err := b.ensureNetwork(ctx, b.cfg.EgressNet, false, ""); err != nil {

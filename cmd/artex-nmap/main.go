@@ -31,6 +31,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"os/exec"
 	"os/signal"
 	"sort"
 	"strconv"
@@ -78,6 +79,46 @@ var rawModes = map[string]string{
 	"--privileged": "raw-socket mode", "--send-eth": "raw ethernet frames", "--send-ip": "raw IP packets",
 }
 
+// envRawEgress is set to "1" in the worker when the operator opts the sandbox out
+// of network isolation (sandbox.EnvRawEgress). It tells this shim that raw/UDP
+// scans can run on the stock nmap because CAP_NET_RAW and a route are available.
+const envRawEgress = "ARTEX_SANDBOX_RAW_EGRESS"
+
+// stockNmap is the real nmap this shim shadows on the worker PATH (/usr/local/bin
+// comes first). Only used for raw-egress passthrough. A var for tests.
+var stockNmap = "/usr/bin/nmap"
+
+// execStockNmap runs the stock nmap with args, forwarding output, and returns its
+// exit code (or -1 if it could not be started). A seam replaced in tests.
+var execStockNmap = func(args []string, stdout, stderr io.Writer) int {
+	cmd := exec.Command(stockNmap, args...)
+	cmd.Stdout, cmd.Stderr = stdout, stderr
+	if err := cmd.Run(); err != nil {
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			return ee.ExitCode()
+		}
+		return -1
+	}
+	return 0
+}
+
+// rawModeRequested returns the first raw-packet option in args (for example -sU),
+// matching both exact flags and the -sX/-PX families, like unsupported().
+func rawModeRequested(args []string) (string, bool) {
+	for _, a := range args {
+		if _, ok := rawModes[a]; ok {
+			return a, true
+		}
+		if len(a) > 3 && (strings.HasPrefix(a, "-P") || strings.HasPrefix(a, "-s")) {
+			if _, ok := rawModes[a[:3]]; ok {
+				return a, true
+			}
+		}
+	}
+	return "", false
+}
+
 type options struct {
 	args       []string
 	ports      []int
@@ -111,6 +152,17 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "-V" || args[0] == "--version" {
 		fmt.Fprintf(stdout, "nmap (ARTEX task-proxy TCP connect scan)\nRuns TCP connect scans through the task egress proxy (ALL_PROXY).\n%s\n%s\n", supportedHelp, bypassNote)
 		return 0
+	}
+	// Opt-in raw egress: when the worker has been granted CAP_NET_RAW and a route
+	// (ARTEX_SANDBOX_RAW_EGRESS=1, set by the runner), raw/UDP modes such as -sU
+	// run on the stock nmap this shim otherwise shadows, instead of being refused.
+	if opt, ok := rawModeRequested(args); ok && getenv(envRawEgress) == "1" {
+		rc := execStockNmap(args, stdout, stderr)
+		if rc < 0 {
+			fmt.Fprintf(stderr, "nmap: %s requested with %s=1 but the stock nmap could not be run.\n", opt, envRawEgress)
+			return 1
+		}
+		return rc
 	}
 	services, top := loadServices(servicesPath)
 	opts, err := parseArgs(args, top)

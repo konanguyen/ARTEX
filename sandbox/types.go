@@ -45,6 +45,11 @@ const (
 	DefaultWorkerMemoryMiB  = 2048
 	MinWorkerMemoryMiB      = 512
 	MaxWorkerMemoryMiB      = 32768
+	// EnvRawEgress ("1") opts the worker out of the default network isolation:
+	// it grants CAP_NET_RAW, drops no-new-privileges, and puts the worker on a
+	// routed (non-internal) network so raw/UDP scans (nmap -sU) can run. This
+	// deliberately weakens the sandbox and is off by default.
+	EnvRawEgress = "ARTEX_SANDBOX_RAW_EGRESS"
 
 	BackendDocker     = "docker"
 	BackendKubernetes = "kubernetes"
