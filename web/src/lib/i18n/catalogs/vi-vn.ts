@@ -2906,6 +2906,13 @@ export const vi: Dictionary = {
   "tasks.new.coverageDesc":
     'Mặc định bật: tính toán và hiển thị độ bao phủ kiểm thử, biểu đồ tình thế hiển thị tiến độ kiểm thử, tự động tích lũy phạm vi kiểm thử. Khi tắt sẽ không tính toán/hiển thị độ bao phủ, biểu đồ tình thế chỉ hiển thị tài sản không hiển thị tiến độ, và agent cũng không nhận được các công cụ phạm vi. Việc tắt không ảnh hưởng đến "Phạm vi tài sản doanh nghiệp liên kết".',
   "tasks.new.coverageLabel": "Tính năng độ bao phủ tài sản",
+  "tasks.new.taskModeLabel": "Chế độ nhiệm vụ",
+  "tasks.new.taskModeGoal": "Goal (mặc định)",
+  "tasks.new.taskModeCoverage": "Coverage",
+  "tasks.new.taskModeCtf": "CTF / Lab",
+  "tasks.new.taskModeDesc": "Chế độ CTF / Lab tắt theo dõi độ bao phủ và bỏ qua bước phân rã mục tiêu ban đầu để chạy nhanh hơn trên môi trường lab cô lập.",
+  "tasks.new.skipGoalDecompositionLabel": "Bỏ qua phân rã mục tiêu",
+  "tasks.new.skipGoalDecompositionDesc": "Dùng nguyên văn mục tiêu làm một mục tiêu duy nhất mà không chờ LLM phân rã ban đầu.",
   "tasks.new.createFailed": "Tạo thất bại: {message}",
   "tasks.new.creating": "Đang tạo…",
   "tasks.new.credentialsAddAccount": "Thêm tài khoản",

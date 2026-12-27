@@ -381,26 +381,30 @@ func (s *Server) createGoals(ctx context.Context, t *Task, emit func(db.Activity
 	// so FromEnv returned empty and every task silently fell back to the crude rule
 	// splitter (which shredded URLs / made meaningless 2-way splits).
 	var specs []goalSpec
-	var as *db.AssetStore
-	if s.m != nil {
-		as = s.m.Assets()
-	}
-	taskID, _ := strconv.ParseInt(t.ID, 10, 64)
-	s.engine.BeginLLMCall(t.ID)
-	goalRuntime := s.agentsForTask(t).runtime
-	decomposed := agent.DecomposeGoalsWithProvider(ctx, goalRuntime, s.m.dir, t.Goal, t.Description, as, t.Store, taskID, goalRuntime.nonStreaming(), goalRuntime.maxTokens(), emit)
-	s.engine.EndLLMCall(t.ID)
-	for _, g := range decomposed {
-		if strings.TrimSpace(g.Text) != "" {
-			specs = append(specs, goalSpec{Text: g.Text, VulnClass: g.VulnClass})
+	if !t.SkipGoalDecomposition {
+		var as *db.AssetStore
+		if s.m != nil {
+			as = s.m.Assets()
+		}
+		taskID, _ := strconv.ParseInt(t.ID, 10, 64)
+		s.engine.BeginLLMCall(t.ID)
+		goalRuntime := s.agentsForTask(t).runtime
+		decomposed := agent.DecomposeGoalsWithProvider(ctx, goalRuntime, s.m.dir, t.Goal, t.Description, as, t.Store, taskID, goalRuntime.nonStreaming(), goalRuntime.maxTokens(), emit)
+		s.engine.EndLLMCall(t.ID)
+		for _, g := range decomposed {
+			if strings.TrimSpace(g.Text) != "" {
+				specs = append(specs, goalSpec{Text: g.Text, VulnClass: g.VulnClass})
+			}
 		}
 	}
 	if len(specs) == 0 {
-		// No decomposed goals (LLM error / no provider): use the raw task goal verbatim
+		// No decomposed goals (skipped, LLM error, or no provider): use the raw task goal verbatim
 		// as a single goal so the task still has something to judge against. This is the
 		// only path that writes here — decomposed goals are already persisted by the tool.
 		if g := strings.TrimSpace(t.Goal); g != "" {
-			log.Printf("[goals] task %s: LLM goal decomposition yielded no output, falling back to original goal as single goal", t.ID)
+			if !t.SkipGoalDecomposition {
+				log.Printf("[goals] task %s: LLM goal decomposition yielded no output, falling back to original goal as single goal", t.ID)
+			}
 			origin, _ := t.Store.OriginFactID()
 			id, _ := t.Store.AddNode(db.KindGoal, map[string]any{"text": g}, 0, "open", "system", nil)
 			if origin > 0 && id > 0 {

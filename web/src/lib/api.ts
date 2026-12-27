@@ -266,6 +266,8 @@ export const api = {
     seedFirstIntent?: boolean;
     planHeartbeatSeconds?: number;
     coverageEnabled?: boolean;
+    taskMode?: "goal" | "coverage" | "ctf";
+    skipGoalDecomposition?: boolean;
     interceptRules?: AssetInterceptRuleInput[];
     credentials?: TaskCredentialInput[];
   }) =>
@@ -281,6 +283,8 @@ export const api = {
       seed_first_intent: input.seedFirstIntent ?? false,
       plan_heartbeat_seconds: input.planHeartbeatSeconds ?? 0, // 0 = 后端归一到默认 600(10min)
       coverage_enabled: input.coverageEnabled ?? true, // 默认开;false=关闭资产覆盖度功能
+      task_mode: input.taskMode ?? "goal",
+      skip_goal_decomposition: input.skipGoalDecomposition ?? false,
       intercept_rules: input.interceptRules ?? [], // 任务级资产拦截规则
       credentials: input.credentials ?? [], // test accounts declared at creation; an empty password = the agent generates and records it (#3)
     }),

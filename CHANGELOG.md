@@ -11,6 +11,7 @@ Important changes to this project are recorded in this file, following
 
 ### Added
 
+- **CTF / Lab task mode (`task_mode: "ctf"`) and `skip_goal_decomposition` (`db/tasks.go`, `server/goals.go`, `server/server.go`, `docs/ctf-mode.md`, Web UI)**: adds `task_mode` (`goal`, `coverage`, `ctf`) and `skip_goal_decomposition` to task creation; `ctf` mode defaults `coverage_enabled=false` and `skip_goal_decomposition=true` so isolated lab/CTF runs start immediately with the goal verbatim (from `baarai/artex`).
 - **Targeted Nuclei skill (`skills/nuclei-scan/SKILL.md`)**: guides narrow template selection, JSONL output ingestion via `ingest_scan_output`, and manual PoC verification prior to `report_finding` (from `failsafe-security/artex` #34).
 - **HAR 1.2 traffic import & export (`traffic/har.go`, `server/traffic_har.go`)**: added `POST /api/traffic/import/har` (up to 32 MiB / 2,000 entries, deterministic `har-<sha256>` IDs, URL userinfo stripping, header control-char validation, blob spilling, FTS5 indexing) and `GET /api/traffic/export/har` (with task-scoped export isolation when `task_id` has zero recorded hosts, plus truncation metadata headers) (from `failsafe-security/artex` #34, #36).
 

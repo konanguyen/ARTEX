@@ -2885,6 +2885,13 @@ export const en: Dictionary = {
   "tasks.new.coverageDesc":
     'Enabled by default: computes and displays test coverage, posture graph shows test progress, automatically accumulates test scope. When disabled, coverage is not computed/displayed, posture graph only displays assets without progress, and agents do not receive scope tools. Disabling does not affect "Linked company asset scope".',
   "tasks.new.coverageLabel": "Asset coverage feature",
+  "tasks.new.taskModeLabel": "Task mode",
+  "tasks.new.taskModeGoal": "Goal (default)",
+  "tasks.new.taskModeCoverage": "Coverage",
+  "tasks.new.taskModeCtf": "CTF / Lab",
+  "tasks.new.taskModeDesc": "CTF / Lab disables coverage tracking and skips initial goal decomposition for faster execution on isolated lab targets.",
+  "tasks.new.skipGoalDecompositionLabel": "Skip goal decomposition",
+  "tasks.new.skipGoalDecompositionDesc": "Use the goal verbatim as a single goal without waiting for an initial LLM decomposition call.",
   "tasks.new.createFailed": "Failed to create: {message}",
   "tasks.new.creating": "Creating…",
   "tasks.new.credentialsAddAccount": "Add account",

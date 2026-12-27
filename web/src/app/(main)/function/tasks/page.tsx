@@ -3132,6 +3132,8 @@ function CreateTaskSheet({
   const [heartbeatMin, setHeartbeatMin] = React.useState("10"); // planner 心跳(分钟);默认10,下限10(与后端一致)
   const [seedFirstIntent, setSeedFirstIntent] = React.useState(false); // 创建时下发种子意图,worker 免等首轮 planner 直接开跑;默认关闭,走标准先规划再执行
   const [coverageEnabled, setCoverageEnabled] = React.useState(true); // 资产覆盖度功能;默认开。关闭=不计算/展示覆盖度、不累积范围、隐藏范围类工具(company 关联不受影响)
+  const [taskMode, setTaskMode] = React.useState<"goal" | "coverage" | "ctf">("goal");
+  const [skipGoalDecomposition, setSkipGoalDecomposition] = React.useState(false);
   const [interceptRules, setInterceptRules] = React.useState<AssetInterceptRuleInput[]>([]); // 任务级资产拦截规则(仅本任务生效,不进全局表)
   const [credentials, setCredentials] = React.useState<TaskCredentialInput[]>([]); // test accounts declared at creation (#3); an empty password = the agent registers that account and records it
   // 方式1 文件上传:建任务前把文件暂存到 drafts/<draftId>/uploads/,拿回绝对路径追加进描述。
@@ -3200,6 +3202,8 @@ function CreateTaskSheet({
         seedFirstIntent,
         planHeartbeatSeconds: heartbeatSec,
         coverageEnabled,
+        taskMode,
+        skipGoalDecomposition,
         interceptRules: interceptRules
           .map((r) => ({ ...r, pattern: r.pattern.trim() }))
           .filter((r) => r.pattern !== ""),
@@ -3220,6 +3224,8 @@ function CreateTaskSheet({
       setHeartbeatMin("10");
       setSeedFirstIntent(false);
       setCoverageEnabled(true);
+      setTaskMode("goal");
+      setSkipGoalDecomposition(false);
       setInterceptRules([]);
       setCredentials([]);
       setUploadCount(0);
@@ -3427,6 +3433,49 @@ function CreateTaskSheet({
                   </label>
                   <p className="text-muted-foreground text-xs">
                     {t("tasks.new.seedIntentDesc")}
+                  </p>
+                </div>
+                <div className="grid gap-2">
+                  <label htmlFor="task-mode" className="text-sm font-medium">{t("tasks.new.taskModeLabel")}</label>
+                  <Select
+                    value={taskMode}
+                    onValueChange={(v) => {
+                      const mode = v as "goal" | "coverage" | "ctf";
+                      setTaskMode(mode);
+                      if (mode === "ctf") {
+                        setCoverageEnabled(false);
+                        setSkipGoalDecomposition(true);
+                        setSeedFirstIntent(true);
+                      } else {
+                        setCoverageEnabled(true);
+                        setSkipGoalDecomposition(false);
+                      }
+                    }}
+                  >
+                    <SelectTrigger id="task-mode">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="goal">{t("tasks.new.taskModeGoal")}</SelectItem>
+                      <SelectItem value="coverage">{t("tasks.new.taskModeCoverage")}</SelectItem>
+                      <SelectItem value="ctf">{t("tasks.new.taskModeCtf")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-muted-foreground text-xs">
+                    {t("tasks.new.taskModeDesc")}
+                  </p>
+                </div>
+                <div className="grid gap-2">
+                  <label htmlFor="skip-goal-decomposition" className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      id="skip-goal-decomposition"
+                      checked={skipGoalDecomposition}
+                      onCheckedChange={(v) => setSkipGoalDecomposition(!!v)}
+                    />
+                    {t("tasks.new.skipGoalDecompositionLabel")}
+                  </label>
+                  <p className="text-muted-foreground text-xs">
+                    {t("tasks.new.skipGoalDecompositionDesc")}
                   </p>
                 </div>
                 <div className="grid gap-2">

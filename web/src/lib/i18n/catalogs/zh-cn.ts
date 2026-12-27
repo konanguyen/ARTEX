@@ -2767,6 +2767,13 @@ export const zhCN: Dictionary = {
   "tasks.new.coverageDesc":
     "默认开启：计算并展示测试覆盖度、态势图显示测试进度、自动累积测试范围。关闭后不再计算/展示覆盖度，态势图仅展示资产不显示进度，agent 也不再获得范围类工具。关闭不影响「关联企业资产范围」。",
   "tasks.new.coverageLabel": "资产覆盖度功能",
+  "tasks.new.taskModeLabel": "任务模式",
+  "tasks.new.taskModeGoal": "Goal（默认）",
+  "tasks.new.taskModeCoverage": "Coverage",
+  "tasks.new.taskModeCtf": "CTF / 靶场",
+  "tasks.new.taskModeDesc": "CTF / 靶场模式默认关闭覆盖度统计并跳过初始目标拆解，加快隔离靶场与 CTF 题目的执行速度。",
+  "tasks.new.skipGoalDecompositionLabel": "跳过目标拆解",
+  "tasks.new.skipGoalDecompositionDesc": "直接将输入的目标原样作为单一目标，不等待初始 LLM 目标拆解调用。",
   "tasks.new.createFailed": "创建失败：{message}",
   "tasks.new.creating": "创建中",
   "tasks.new.credentialsAddAccount": "添加账号",
