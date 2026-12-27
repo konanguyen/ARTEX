@@ -57,9 +57,14 @@ type Task struct {
 	// list_untested_assets、态势里不注入 coverage 块(scope 字段仍保留)。company 关联
 	// (task_scope kind=company)与此开关无关，永不受影响。见 db/task_scope.go。
 	CoverageEnabled       bool   `json:"coverage_enabled"`
-	TaskMode              string `json:"task_mode"`
-	SkipGoalDecomposition bool   `json:"skip_goal_decomposition"`
+	TaskMode               string `json:"task_mode"`
+	SkipGoalDecomposition  bool   `json:"skip_goal_decomposition"`
+	EscalationLLMProfileID *int64 `json:"escalation_llm_profile_id,omitempty"`
+	BootstrapGraceSeconds  int    `json:"bootstrap_grace_seconds,omitempty"`
 }
+
+// MaxBootstrapGraceSeconds bounds TaskCreateOptions.BootstrapGraceSeconds.
+const MaxBootstrapGraceSeconds = 600
 
 // TaskDeleteResult reports optional related-data cleanup performed in the same
 // transaction as the task/exploration delete.
@@ -174,6 +179,12 @@ type TaskCreateOptions struct {
 	LLMRotate *bool
 	// TargetGate opts the task into the approval gate for asset targets; nil = off.
 	TargetGate *bool
+	// EscalationLLMProfileID is the LLM profile of stall escalation. nil = the
+	// deployment default (ARTEX_ESCALATION_LLM_PROFILE), 0 = off for this task.
+	EscalationLLMProfileID *int64
+	// BootstrapGraceSeconds keeps the planner asleep on the first writes of the seed
+	// intent for this long (0 to MaxBootstrapGraceSeconds). 0 = off.
+	BootstrapGraceSeconds int
 }
 
 // CreateTaskWithOptions creates an exploration, task, direct source relations,
@@ -214,6 +225,12 @@ VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload)); 
 	if opts.TimeoutSeconds < 0 {
 		opts.TimeoutSeconds = 0
 	}
+	if opts.BootstrapGraceSeconds < 0 || opts.BootstrapGraceSeconds > MaxBootstrapGraceSeconds {
+		return nil, fmt.Errorf("bootstrap_grace_seconds must be between 0 and %d", MaxBootstrapGraceSeconds)
+	}
+	if opts.EscalationLLMProfileID != nil && *opts.EscalationLLMProfileID < 0 {
+		return nil, fmt.Errorf("escalation_llm_profile_id must be non-negative")
+	}
 	opts.PlanHeartbeatSeconds = normalizeHeartbeat(opts.PlanHeartbeatSeconds)
 	taskMode := strings.ToLower(strings.TrimSpace(opts.TaskMode))
 	switch taskMode {
@@ -252,6 +269,11 @@ VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload)); 
 	if opts.LLMRotate != nil {
 		rotate = *opts.LLMRotate
 	}
+	var escalationProfileID *int64
+	if opts.EscalationLLMProfileID != nil {
+		v := *opts.EscalationLLMProfileID
+		escalationProfileID = &v
+	}
 	t := &Task{
 		Name: opts.Name, CategoryID: opts.CategoryID, CategoryName: categoryName,
 		Description: description, Goal: goal, ExplorationID: expID,
@@ -262,12 +284,13 @@ VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload)); 
 		CompanyIDs:     append([]int64(nil), opts.CompanyIDs...),
 		TimeoutSeconds: opts.TimeoutSeconds, PlanHeartbeatSeconds: opts.PlanHeartbeatSeconds,
 		CoverageEnabled: coverageEnabled, TaskMode: taskMode, SkipGoalDecomposition: skipGoalDecomposition,
+		EscalationLLMProfileID: escalationProfileID, BootstrapGraceSeconds: opts.BootstrapGraceSeconds,
 	}
 	t.TargetGate = opts.TargetGate != nil && *opts.TargetGate
 	if err := tx.QueryRow(`
-INSERT INTO tasks(name, category_id, description, goal, exploration_id, llm_profile_id, active_llm_profile_id, timeout_seconds, plan_heartbeat_seconds, coverage_enabled, task_mode, skip_goal_decomposition, llm_rotate, target_gate)
-VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,$9,$10,$11,$12,$13)
-RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, description, goal, expID, active, opts.TimeoutSeconds, opts.PlanHeartbeatSeconds, coverageEnabled, taskMode, skipGoalDecomposition, rotate, t.TargetGate).Scan(&t.ID, &t.Status, &t.Paused, &t.CreatedAt); err != nil {
+INSERT INTO tasks(name, category_id, description, goal, exploration_id, llm_profile_id, active_llm_profile_id, timeout_seconds, plan_heartbeat_seconds, coverage_enabled, task_mode, skip_goal_decomposition, llm_rotate, target_gate, escalation_llm_profile_id, bootstrap_grace_seconds)
+VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, description, goal, expID, active, opts.TimeoutSeconds, opts.PlanHeartbeatSeconds, coverageEnabled, taskMode, skipGoalDecomposition, rotate, t.TargetGate, escalationProfileID, opts.BootstrapGraceSeconds).Scan(&t.ID, &t.Status, &t.Paused, &t.CreatedAt); err != nil {
 		return nil, err
 	}
 	if err := insertTaskRelations(tx, t.ID, opts.SourceTaskIDs); err != nil {
@@ -383,11 +406,11 @@ func insertTaskLLMProfiles(tx *sql.Tx, taskID int64, profileIDs []int64) error {
 
 const taskCols = `id, COALESCE(name,''), category_id,
 COALESCE((SELECT category.name FROM task_categories category WHERE category.id=tasks.category_id),''),
-description, goal, exploration_id, status, paused, queued, queued_at, COALESCE(queue_mode,''), llm_profile_id, active_llm_profile_id, COALESCE(parent_ref,''), pinned_at, created_at, completed_at, COALESCE(timeout_seconds,0), COALESCE(plan_heartbeat_seconds,300), COALESCE(coverage_enabled,true), COALESCE(NULLIF(task_mode,''),'goal'), COALESCE(skip_goal_decomposition,false), COALESCE(llm_rotate,false), first_run_at, deadline_at, target_gate`
+description, goal, exploration_id, status, paused, queued, queued_at, COALESCE(queue_mode,''), llm_profile_id, active_llm_profile_id, COALESCE(parent_ref,''), pinned_at, created_at, completed_at, COALESCE(timeout_seconds,0), COALESCE(plan_heartbeat_seconds,300), COALESCE(coverage_enabled,true), COALESCE(NULLIF(task_mode,''),'goal'), COALESCE(skip_goal_decomposition,false), COALESCE(llm_rotate,false), first_run_at, deadline_at, target_gate, escalation_llm_profile_id, COALESCE(bootstrap_grace_seconds,0)`
 
 func scanTask(sc interface{ Scan(...any) error }) (*Task, error) {
 	var t Task
-	if err := sc.Scan(&t.ID, &t.Name, &t.CategoryID, &t.CategoryName, &t.Description, &t.Goal, &t.ExplorationID, &t.Status, &t.Paused, &t.Queued, &t.QueuedAt, &t.QueueMode, &t.LLMProfileID, &t.ActiveLLMProfileID, &t.ParentRef, &t.PinnedAt, &t.CreatedAt, &t.CompletedAt, &t.TimeoutSeconds, &t.PlanHeartbeatSeconds, &t.CoverageEnabled, &t.TaskMode, &t.SkipGoalDecomposition, &t.LLMRotate, &t.FirstRunAt, &t.DeadlineAt, &t.TargetGate); err != nil {
+	if err := sc.Scan(&t.ID, &t.Name, &t.CategoryID, &t.CategoryName, &t.Description, &t.Goal, &t.ExplorationID, &t.Status, &t.Paused, &t.Queued, &t.QueuedAt, &t.QueueMode, &t.LLMProfileID, &t.ActiveLLMProfileID, &t.ParentRef, &t.PinnedAt, &t.CreatedAt, &t.CompletedAt, &t.TimeoutSeconds, &t.PlanHeartbeatSeconds, &t.CoverageEnabled, &t.TaskMode, &t.SkipGoalDecomposition, &t.LLMRotate, &t.FirstRunAt, &t.DeadlineAt, &t.TargetGate, &t.EscalationLLMProfileID, &t.BootstrapGraceSeconds); err != nil {
 		return nil, err
 	}
 	t.Pinned = t.PinnedAt != nil

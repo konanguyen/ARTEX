@@ -1651,6 +1651,12 @@ type createTaskReq struct {
 	CoverageEnabled       *bool    `json:"coverage_enabled,omitempty"`        // 资产覆盖度功能;省略/null=默认开(true)。false=关闭覆盖度计算/展示/自动累积范围+隐藏 add_task_scope/list_untested_assets。company 关联不受影响。
 	TaskMode              string   `json:"task_mode,omitempty"`               // "goal" (default) | "coverage" | "ctf"
 	SkipGoalDecomposition *bool    `json:"skip_goal_decomposition,omitempty"` // true = skip LLM goal decomposition and use goal verbatim
+	// EscalationLLMProfileID: the LLM profile that takes over the task's workers, and single
+	// planning rounds, after repeated dead ends (stall escalation). Omitted = ARTEX_ESCALATION_LLM_PROFILE, 0 = off.
+	EscalationLLMProfileID *int64 `json:"escalation_llm_profile_id,omitempty"`
+	// BootstrapGraceSeconds: how long the seed intent works alone before its own writes
+	// wake the planner, 0 (default) to 600. It has no effect without seed_first_intent.
+	BootstrapGraceSeconds int `json:"bootstrap_grace_seconds,omitempty"`
 	// InterceptRules 任务级资产拦截/允许规则(创建时录入,存 task_intercept_rules,不进全局表)。
 	InterceptRules []taskInterceptRuleReq `json:"intercept_rules,omitempty"`
 	// Credentials: test accounts declared at creation (#3). An empty password means
@@ -1679,6 +1685,16 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.validateTaskProfileIDs(req.LLMProfileIDs); err != nil {
 		writeErr(w, 400, err.Error())
+		return
+	}
+	if id := req.EscalationLLMProfileID; id != nil && *id != 0 {
+		if err := s.validateTaskProfileIDs([]int64{*id}); err != nil {
+			writeErr(w, 400, "escalation_llm_profile_id: "+err.Error())
+			return
+		}
+	}
+	if req.BootstrapGraceSeconds < 0 || req.BootstrapGraceSeconds > db.MaxBootstrapGraceSeconds {
+		writeErr(w, 400, fmt.Sprintf("bootstrap_grace_seconds must be between 0 and %d", db.MaxBootstrapGraceSeconds))
 		return
 	}
 	if req.TimeoutSeconds < 0 {
@@ -1721,9 +1737,11 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 		CoverageEnabled:       req.CoverageEnabled,
 		TaskMode:              req.TaskMode,
 		SkipGoalDecomposition: req.SkipGoalDecomposition,
-		InterceptRules:  interceptRules,
-		LLMRotate:       req.LLMRotate,
-		TargetGate:      req.TargetGate,
+		InterceptRules:         interceptRules,
+		LLMRotate:              req.LLMRotate,
+		TargetGate:             req.TargetGate,
+		EscalationLLMProfileID: req.EscalationLLMProfileID,
+		BootstrapGraceSeconds:  req.BootstrapGraceSeconds,
 	})
 	if err != nil {
 		if errors.Is(err, db.ErrTaskCategoryInvalid) || errors.Is(err, db.ErrTaskCategoryNotFound) {

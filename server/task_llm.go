@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"iter"
 	"log"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Autumn-27/artex/agent"
@@ -53,6 +55,8 @@ type taskLLMRuntime struct {
 	s        *Server
 	taskID   string
 	agentKey string
+	// noEscalation: the calls ignore the stall escalation found in their context.
+	noEscalation bool
 }
 
 type taskLLMError struct {
@@ -143,6 +147,11 @@ type taskLLMSelection struct {
 	// retry 是这次选中的配置解析出来的重试参数(profile 覆盖 → 全局策略 → 内置默认)。
 	// 同 provider 安全窗口重试按它走,所以换了 profile 就换一套重试节奏。
 	retry agent.RetryConfig
+	// sourceID is the llm_profiles row behind the selection on every path, 0 for an
+	// environment-only configuration.
+	sourceID int64
+	// escalation is set when the selection comes from the run's stall escalation.
+	escalation *stallEscalation
 }
 
 // llmProfilePin carries a per-run chain-head override through the call stack
@@ -197,12 +206,17 @@ func (r *taskLLMRuntime) currentFor(ctx context.Context) (taskLLMSelection, erro
 	r.s.syncTaskLLMState(pt)
 	t, _ := r.s.m.Task(r.taskID)
 	sel := taskLLMSelection{task: t, revision: pt.LLMChainRevision}
-	if prov, cfg, ok := r.s.agentBindingProvider(r.agentKey); ok {
-		sel.provider, sel.retry = prov, cfg.Retry
+	prov, cfg, boundID, bound := r.s.agentBindingProviderWithID(r.agentKey)
+	exhausted := !bound && len(pt.LLMProfileIDs) > 0 && pt.ActiveLLMProfileID == nil
+	if !exhausted && !r.noEscalation && stallEscalationFrom(ctx).apply(&sel) {
+		return sel, nil
+	}
+	if bound {
+		sel.provider, sel.retry, sel.sourceID = prov, cfg.Retry, boundID
 		return sel, nil
 	}
 	if len(pt.LLMProfileIDs) > 0 {
-		if pt.ActiveLLMProfileID == nil {
+		if exhausted {
 			return sel, &taskLLMError{taskID: r.taskID, chainExhausted: true, cause: errors.New("all selected profiles are quota exhausted")}
 		}
 		sel.profileID = *pt.ActiveLLMProfileID
@@ -218,7 +232,7 @@ func (r *taskLLMRuntime) currentFor(ctx context.Context) (taskLLMSelection, erro
 		if !ok {
 			return sel, fmt.Errorf("LLM profile #%d is missing or invalid", sel.profileID)
 		}
-		sel.provider, sel.retry = prov, cfg.Retry
+		sel.provider, sel.retry, sel.sourceID = prov, cfg.Retry, sel.profileID
 		return sel, nil
 	}
 	prov, cfg, ok := r.s.globalProvider()
@@ -339,9 +353,10 @@ func completeTaskLLM(ctx context.Context, taskID string, req llm.CompletionReque
 		)
 		// 同 provider 安全窗口重试:非流式调用要么整体成功、要么整体失败,没有
 		// 中途已交付输出的问题,所以任何瞬时失败都可原样重试。
+		selReq := selection.escalation.request(req)
 		retries, backoffOf := sameProviderRetryPolicy(selection.retry)
 		for attempt := 0; ; attempt++ {
-			msg, sr, usage, callErr = selection.provider.Complete(ctx, req)
+			msg, sr, usage, callErr = selection.provider.Complete(ctx, selReq)
 			if callErr != nil && ctx.Err() == nil &&
 				attempt < retries && isRetryableStreamError(callErr) {
 				backoff := backoffOf(attempt)
@@ -357,6 +372,9 @@ func completeTaskLLM(ctx context.Context, taskID string, req llm.CompletionReque
 		if callErr == nil {
 			resetLLMFailStreak(taskID, selection.profileID)
 			return msg, sr, usage, nil
+		}
+		if selection.escalation.fallBack(ctx, callErr) {
+			continue // replay the same logical request on the normal profile
 		}
 		// Non-quota failures on a chain profile escalate after a consecutive
 		// streak (#99): same advance path as quota exhaust, truthful reason.
@@ -415,7 +433,7 @@ func streamTaskLLM(ctx context.Context, taskID string, req llm.CompletionRequest
 				committed = false
 				pending = nil
 				streamErr = nil
-				for event, err := range selection.provider.Stream(ctx, req) {
+				for event, err := range selection.provider.Stream(ctx, selection.escalation.request(req)) {
 					if err != nil {
 						streamErr = err
 						break
@@ -456,6 +474,20 @@ func streamTaskLLM(ctx context.Context, taskID string, req llm.CompletionRequest
 						return
 					}
 				}
+				return
+			}
+			if selection.escalation.fallBack(ctx, streamErr) {
+				if !committed {
+					continue // nothing delivered: replay the same request on the normal profile
+				}
+				if isQuotaExhaustedError(streamErr) {
+					// Output already reached the caller: classify as router-handled so
+					// the worker does not replay executed side effects, while leaving
+					// the task's profile chain untouched.
+					yield(llm.StreamEvent{}, &taskLLMError{taskID: taskID, cause: streamErr})
+					return
+				}
+				yield(llm.StreamEvent{}, streamErr)
 				return
 			}
 			// Non-quota failures on a chain profile escalate after a consecutive
@@ -627,15 +659,20 @@ func (r *taskLLMRuntime) CompactionWindow() int {
 // fall through to the task chain. A bound profile stays exclusive unless
 // llm_pool_bind_fallback is on, which is what poolForBinding encodes.
 func (s *Server) agentBindingProvider(agentKey string) (llm.Provider, agent.Config, bool) {
+	prov, cfg, _, ok := s.agentBindingProviderWithID(agentKey)
+	return prov, cfg, ok
+}
+
+func (s *Server) agentBindingProviderWithID(agentKey string) (llm.Provider, agent.Config, int64, bool) {
 	id := s.effectiveProfileForAgent(agentKey, nil)
 	if id == nil {
-		return nil, agent.Config{}, false
+		return nil, agent.Config{}, 0, false
 	}
 	prov, cfg, ok := s.providerForProfile(*id)
 	if !ok {
-		return nil, agent.Config{}, false
+		return nil, agent.Config{}, 0, false
 	}
-	return s.poolForBinding(*id, prov, cfg), cfg, true
+	return s.poolForBinding(*id, prov, cfg), cfg, *id, true
 }
 
 // globalProvider returns the process-wide provider (persisted active profile or
@@ -722,7 +759,7 @@ func (s *Server) agentsForTask(t *Task) *taskAgentBundle {
 	// cold-digest §7: 冷节点后台压缩。引擎经权威解析器实际驱动的就是这套 per-task planner
 	// (agentsForTask),Compactor 必须接在这里。走任务路由的 planner provider(§4:与 agent
 	// 同模型,随任务 LLM 链解析),压缩用 Complete 一次性生成 body。
-	pl.SetCompactor(agent.NewCompactor(plannerRuntime, "task-router"))
+	pl.SetCompactor(agent.NewCompactor(&taskLLMRuntime{s: s, taskID: t.ID, agentKey: "planner", noEscalation: true}, "task-router"))
 	main := agent.NewMainAgent(mainRuntime, "task-router", s.m.dir, tx, mainRuntime.CompactionWindow(), s.agentMaxTurns("mainagent"))
 	main.SetFindingRecorder(s.evidenceStore())
 	main.SetCompactionWindowResolver(mainRuntime.CompactionWindow)
@@ -832,4 +869,208 @@ func (s *Server) emitManualTaskLLMSwitch(t *Task, previousID, nextID *int64) db.
 		Mode: "manual", Reason: "User manually switched task LLM", Previous: previous, Next: next,
 	}})
 	return s.engine.emitActivity(t, db.Activity{Worker: "system", Kind: "llm_switch", Summary: summary, Detail: summary, Metadata: metadata})
+}
+
+// Stall escalation: when the last finished intents on a host gave no verified fact or
+// capability and no finding, the next worker on it runs on a second LLM profile, and so
+// does the planning round after rounds that led nowhere. This is not the advance of the
+// task's profile chain after failed calls (llmFailStreakThreshold): the chain does not
+// move, and nothing is stored, so the first intent that brings a result also brings the
+// normal profile back.
+const (
+	EscalationLLMProfileEnv  = "ARTEX_ESCALATION_LLM_PROFILE"  // profile id, else exact name; empty or 0 = off
+	EscalationAfterStallsEnv = "ARTEX_ESCALATION_AFTER_STALLS" // 1 to 20
+
+	defaultEscalationAfterStalls = 2
+	maxEscalationAfterStalls     = 20
+
+	// defaultTurnMaxTokens is the output cap Norma sends for a turn when the session
+	// sets none.
+	defaultTurnMaxTokens = 32768
+)
+
+func escalationAfterStalls() int {
+	n, err := strconv.Atoi(strings.TrimSpace(os.Getenv(EscalationAfterStallsEnv)))
+	if err != nil || n < 1 || n > maxEscalationAfterStalls {
+		return defaultEscalationAfterStalls
+	}
+	return n
+}
+
+// stallEscalation is the escalation of one worker run or planning round. It travels in
+// the run's context, so only the calls of that run see it.
+type stallEscalation struct {
+	s         *Server
+	task      *Task
+	intentID  int64 // 0 = a planning round
+	profileID int64
+	normalID  int64 // what the run falls back to, 0 = environment configuration
+	// Output caps of a turn: the one the session sends and the profile's own.
+	sessionCap, ownCap int
+	off                atomic.Bool
+}
+
+type stallEscalationKey struct{}
+
+// stallEscalationFrom returns the escalation of the run, nil when it has none or fell
+// back already.
+func stallEscalationFrom(ctx context.Context) *stallEscalation {
+	esc, _ := ctx.Value(stallEscalationKey{}).(*stallEscalation)
+	if esc == nil || esc.off.Load() {
+		return nil
+	}
+	return esc
+}
+
+// escalationSetting returns the escalation profile set for the task, empty = off. byName:
+// the setting may be the name of a profile.
+func escalationSetting(t *Task) (setting string, byName bool) {
+	setting = strings.TrimSpace(os.Getenv(EscalationLLMProfileEnv))
+	if t != nil && t.EscalationLLMProfileID != nil {
+		setting = strconv.FormatInt(*t.EscalationLLMProfileID, 10)
+	}
+	if setting == "0" {
+		setting = ""
+	}
+	return setting, t == nil || t.EscalationLLMProfileID == nil
+}
+
+// escalate returns the context of a run of agentKey on the escalation profile, or ctx
+// when the run has to stay on its normal one.
+func (s *Server) escalate(ctx context.Context, t *Task, setting string, byName bool, agentKey string, intentID int64, reason string) context.Context {
+	runtime := &taskLLMRuntime{s: s, taskID: t.ID, agentKey: agentKey}
+	normal, err := runtime.currentFor(ctx)
+	if err != nil {
+		return ctx // the run fails on it as it does without escalation
+	}
+	esc := &stallEscalation{s: s, task: t, intentID: intentID, normalID: normal.sourceID}
+	if esc.profileID, err = s.escalationProfileID(setting, byName); err != nil {
+		esc.stayNormal(err)
+		return ctx
+	}
+	if esc.profileID == esc.normalID {
+		return ctx
+	}
+	_, cfg, ok := s.providerForProfile(esc.profileID)
+	if !ok {
+		esc.stayNormal(errEscalationProfileUnusable)
+		return ctx
+	}
+	if s.llmHealth != nil && s.llmHealth.IsOpen(esc.profileID) {
+		esc.stayNormal(errors.New("the escalation profile is cooling down after failed calls"))
+		return ctx
+	}
+	esc.sessionCap, esc.ownCap = turnMaxTokens(runtime.maxTokens()), turnMaxTokens(cfg.MaxTokens)
+	next, previous := s.llmAuditProfile(esc.profileID), s.llmAuditProfile(esc.normalID)
+	esc.trace(fmt.Sprintf("stall escalation: %s runs on %s instead of %s after %s",
+		esc.run(), llmAuditProfileLabel(next), llmAuditProfileLabel(previous), reason), reason, previous, next)
+	return context.WithValue(ctx, stallEscalationKey{}, esc)
+}
+
+var errEscalationProfileUnusable = errors.New("the escalation profile is missing or cannot be used")
+
+// escalationProfileID resolves the setting to a stored profile. byName also accepts an
+// exact profile name; an id wins over a name made of digits.
+func (s *Server) escalationProfileID(setting string, byName bool) (int64, error) {
+	if id, err := strconv.ParseInt(setting, 10, 64); err == nil {
+		p, err := s.m.pg.ProfileByID(id)
+		if err != nil {
+			return 0, err
+		}
+		if p != nil {
+			return id, nil
+		}
+	}
+	if byName {
+		profiles, err := s.m.pg.ListProfiles()
+		if err != nil {
+			return 0, err
+		}
+		for _, p := range profiles {
+			if p.Name == setting {
+				return p.ID, nil
+			}
+		}
+	}
+	return 0, fmt.Errorf("no LLM profile matches the escalation setting %q", setting)
+}
+
+func turnMaxTokens(configured int) int {
+	if configured > 0 {
+		return configured
+	}
+	return defaultTurnMaxTokens
+}
+
+// apply puts the escalation profile into sel. It returns false when the run stays on its
+// normal profile. profileID stays 0: a failure here never moves the task's chain.
+func (e *stallEscalation) apply(sel *taskLLMSelection) bool {
+	if e == nil {
+		return false
+	}
+	prov, cfg, ok := e.s.providerForProfile(e.profileID)
+	if !ok {
+		e.giveUp(errEscalationProfileUnusable)
+		return false
+	}
+	sel.provider, sel.retry, sel.escalation = prov, cfg.Retry, e
+	sel.sourceID = e.profileID
+	return true
+}
+
+// request gives an escalated call the profile's own output cap. The session keeps the
+// cap of the normal profile, which a call replayed after a fallback needs. A call with a
+// smaller cap of its own, such as a compaction summary, keeps it.
+func (e *stallEscalation) request(req llm.CompletionRequest) llm.CompletionRequest {
+	if e != nil && (req.MaxTokens == e.sessionCap || req.MaxTokens > e.ownCap) {
+		req.MaxTokens = e.ownCap
+	}
+	return req
+}
+
+// fallBack ends the escalation of the run after a failed call and reports whether it
+// did. The caller may then replay the request on the normal profile, provided that
+// nothing was delivered.
+func (e *stallEscalation) fallBack(ctx context.Context, cause error) bool {
+	if e == nil || ctx.Err() != nil {
+		return false
+	}
+	e.giveUp(cause)
+	return true
+}
+
+func (e *stallEscalation) giveUp(cause error) {
+	if e.off.CompareAndSwap(false, true) {
+		e.stayNormal(cause)
+	}
+}
+
+// stayNormal records that the run uses its normal profile although escalation was due.
+func (e *stallEscalation) stayNormal(cause error) {
+	if e.s == nil {
+		return
+	}
+	previous, next := e.s.llmAuditProfile(e.profileID), e.s.llmAuditProfile(e.normalID)
+	e.trace(fmt.Sprintf("stall escalation: %s uses its normal profile %s: %v",
+		e.run(), llmAuditProfileLabel(next), cause), cause.Error(), previous, next)
+}
+
+// run names the run for the operator.
+func (e *stallEscalation) run() string {
+	if e.intentID == 0 {
+		return "this planning round"
+	}
+	return fmt.Sprintf("intent #%d", e.intentID)
+}
+
+func (e *stallEscalation) trace(summary, reason string, previous, next *llmAuditProfile) {
+	metadata, _ := json.Marshal(llmActivityMetadata{LLMTransition: llmTransitionAudit{
+		Mode: "stall_escalation", Reason: reason, Previous: previous, Next: next,
+	}})
+	var node *int64
+	if e.intentID != 0 {
+		node = &e.intentID
+	}
+	e.s.engine.emitActivity(e.task, db.Activity{NodeID: node, Worker: "system", Kind: "llm_switch", Summary: summary, Detail: reason, Metadata: metadata})
+	log.Printf("[stall-escalation] task %s: %s", e.task.ID, summary)
 }

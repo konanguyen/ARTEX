@@ -66,12 +66,15 @@ type Task struct {
 	CoverageEnabled       bool                   `json:"coverage_enabled"`        // 资产覆盖度功能开关(创建时定,默认开)
 	TaskMode              string                 `json:"task_mode"`               // "goal" | "coverage" | "ctf"
 	SkipGoalDecomposition bool                   `json:"skip_goal_decomposition"` // true = use goal verbatim without LLM decomposition
+	EscalationLLMProfileID *int64                `json:"escalation_llm_profile_id,omitempty"`
+	BootstrapGraceSeconds int                    `json:"bootstrap_grace_seconds,omitempty"`
 	FirstRunAt           int64                  `json:"first_run_at,omitempty"`
 	DeadlineAt           int64                  `json:"deadline_at,omitempty"`
 	Store                *pgdb.ExplorationStore `json:"-"`
 	Guard                *guard.Guard           `json:"-"`
 	TargetGuard          *guard.Guard           `json:"-"` // planner and main-agent hooks: target gate only
 	notify               chan struct{}
+	seedGrace            atomic.Pointer[seedGrace] // window of the last seed run, open or closed
 	lifecycleMu          sync.RWMutex
 	llmMu                sync.RWMutex
 	// targetGate is the task's opt-in to the approval gate for asset targets.
@@ -911,6 +914,7 @@ func taskFromPG(pt *pgdb.Task, store *pgdb.ExplorationStore, ic *intercept.Inter
 		CompanyIDs:     append([]int64(nil), pt.CompanyIDs...),
 		TimeoutSeconds: pt.TimeoutSeconds, PlanHeartbeatSeconds: pt.PlanHeartbeatSeconds,
 		CoverageEnabled: pt.CoverageEnabled, TaskMode: pt.TaskMode, SkipGoalDecomposition: pt.SkipGoalDecomposition,
+		EscalationLLMProfileID: cloneInt64Ptr(pt.EscalationLLMProfileID), BootstrapGraceSeconds: pt.BootstrapGraceSeconds,
 		FirstRunAt:      unixOrZero(pt.FirstRunAt), DeadlineAt: unixOrZero(pt.DeadlineAt),
 		Store: store, Guard: guard.NewWithInterceptor(ic), TargetGuard: guard.NewTargetOnly(ic), notify: make(chan struct{}, 1),
 		interceptor: ic,
@@ -1926,6 +1930,9 @@ func (t *Task) NotifyHint(origin string, texts []string) {
 	if len(texts) == 0 {
 		return
 	}
+	if origin == "human" {
+		t.endSeedGrace()
+	}
 	t.trigMu.Lock()
 	t.pendingTriggers = append(t.pendingTriggers, agent.TriggerEvent{Kind: "hint", Hints: texts, HintOrigin: origin})
 	t.trigMu.Unlock()
@@ -1981,4 +1988,72 @@ func (t *Task) drainTriggers() []agent.TriggerEvent {
 	ev := t.pendingTriggers
 	t.pendingTriggers = nil
 	return ev
+}
+
+// seedGrace holds back the planner wakes of the seed intent's own writes while the
+// seed works alone (bootstrap_grace_seconds). A held wake is delivered once, when the
+// window ends: with the seed run, after the configured time, or on an operator hint.
+// Every other event calls Task.Notify itself and is never held.
+type seedGrace struct {
+	mu    sync.Mutex
+	wake  func() // must not block: it is called under mu
+	timer *time.Timer
+	open  bool
+	due   bool
+}
+
+// newSeedGrace opens a window that closes by itself after d. With d <= 0 it is closed
+// from the start and notify wakes at once.
+func newSeedGrace(d time.Duration, wake func()) *seedGrace {
+	g := &seedGrace{wake: wake}
+	if d > 0 {
+		g.mu.Lock() // the timer may fire before the field is set
+		defer g.mu.Unlock()
+		g.open = true
+		g.timer = time.AfterFunc(d, g.close)
+	}
+	return g
+}
+
+func (g *seedGrace) notify() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.open {
+		g.due = true
+		return
+	}
+	g.wake()
+}
+
+// endSeedGrace ends the window of the seed run that is going on, if there is one.
+func (t *Task) endSeedGrace() {
+	if t == nil {
+		return
+	}
+	if g := t.seedGrace.Load(); g != nil {
+		g.close()
+	}
+}
+
+// close ends the window and delivers a held wake. It can be called several times and
+// from any goroutine.
+func (g *seedGrace) close() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if !g.open {
+		return
+	}
+	g.open = false
+	g.timer.Stop()
+	if g.due {
+		g.wake()
+	}
+}
+
+// seedGraceLeft is what remains of the grace of a seed run claimed at claimedAt.
+func seedGraceLeft(t *Task, claimedAt time.Time) time.Duration {
+	if t == nil || t.BootstrapGraceSeconds <= 0 {
+		return 0
+	}
+	return time.Until(claimedAt.Add(time.Duration(t.BootstrapGraceSeconds) * time.Second))
 }

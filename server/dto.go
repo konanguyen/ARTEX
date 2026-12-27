@@ -66,8 +66,10 @@ type TaskDTO struct {
 	CompanyIDs         []int64            `json:"company_ids"`
 	CoverageEnabled       bool               `json:"coverage_enabled"` // 资产覆盖度功能开关(创建时定)
 	TaskMode              string             `json:"task_mode"`
-	SkipGoalDecomposition bool               `json:"skip_goal_decomposition"`
-	TargetGate            bool               `json:"target_gate"` // approval gate for asset targets, opt-in, editable mid-run
+	SkipGoalDecomposition  bool               `json:"skip_goal_decomposition"`
+	TargetGate             bool               `json:"target_gate"` // approval gate for asset targets, opt-in, editable mid-run
+	EscalationLLMProfileID *int64             `json:"escalation_llm_profile_id,omitempty"`
+	BootstrapGraceSeconds  int                `json:"bootstrap_grace_seconds,omitempty"`
 }
 
 // FindingSeverityDTO 是任务列表里按严重度分档的漏洞计数（严重/高/中/低）。
@@ -143,8 +145,10 @@ func taskDTO(t *Task, status string) TaskDTO {
 		CompanyIDs:         lifecycle.CompanyIDs,
 		CoverageEnabled:       t.CoverageEnabled,
 		TaskMode:              t.TaskMode,
-		SkipGoalDecomposition: t.SkipGoalDecomposition,
-		TargetGate:            t.targetGate.Load(),
+		SkipGoalDecomposition:  t.SkipGoalDecomposition,
+		TargetGate:             t.targetGate.Load(),
+		EscalationLLMProfileID: cloneInt64Ptr(t.EscalationLLMProfileID),
+		BootstrapGraceSeconds:  t.BootstrapGraceSeconds,
 	}
 }
 

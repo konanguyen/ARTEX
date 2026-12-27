@@ -550,6 +550,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     coverage_enabled BOOLEAN NOT NULL DEFAULT true,
     task_mode      TEXT NOT NULL DEFAULT 'goal',
     skip_goal_decomposition BOOLEAN NOT NULL DEFAULT false,
+    escalation_llm_profile_id BIGINT,
+    bootstrap_grace_seconds INTEGER NOT NULL DEFAULT 0,
     pinned_at      TIMESTAMPTZ,
     first_run_at   TIMESTAMPTZ,
     deadline_at    TIMESTAMPTZ,
@@ -577,6 +579,8 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS queued BOOLEAN NOT NULL DEFAULT false
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS coverage_enabled BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS task_mode TEXT NOT NULL DEFAULT 'goal';
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS skip_goal_decomposition BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS escalation_llm_profile_id BIGINT;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS bootstrap_grace_seconds INTEGER NOT NULL DEFAULT 0;
 -- queued_at makes admission FIFO reflect the actual enqueue order rather than the
 -- task creation order. queue_mode distinguishes first bootstrap from resuming an
 -- exploration that already owns goals/history.
