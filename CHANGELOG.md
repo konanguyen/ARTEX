@@ -11,7 +11,12 @@ Important changes to this project are recorded in this file, following
 
 ### Added
 
+- **Targeted Nuclei skill (`skills/nuclei-scan/SKILL.md`)**: guides narrow template selection, JSONL output ingestion via `ingest_scan_output`, and manual PoC verification prior to `report_finding` (from `failsafe-security/artex` #34).
 - **HAR 1.2 traffic import & export (`traffic/har.go`, `server/traffic_har.go`)**: added `POST /api/traffic/import/har` (up to 32 MiB / 2,000 entries, deterministic `har-<sha256>` IDs, URL userinfo stripping, header control-char validation, blob spilling, FTS5 indexing) and `GET /api/traffic/export/har` (with task-scoped export isolation when `task_id` has zero recorded hosts, plus truncation metadata headers) (from `failsafe-security/artex` #34, #36).
+
+### Security
+
+- **Startup secret scrubbing & LLM saved-key pinning (`server/env_scrub.go`, `server/server.go`, `server/server_mgmt.go`, `Dockerfile`)**: also unsets `GEMINI_API_KEY` and `GOOGLE_API_KEY` on startup so child processes never inherit Gemini keys; pins saved LLM API keys to `(provider, base_url, proxy)` via `savedKeyAllowedForEndpoint` on `testLLM` and `pgListModels`; sets `PYTHONSAFEPATH=1` in the runtime image (from `failsafe-security/artex` #33, #35, #36).
 
 ### Reliability
 
@@ -66,7 +71,11 @@ Important changes to this project are recorded in this file, following
 - **URL-embedded credentials never reach the database**: asset URLs, scan ingestion and
   archive restores strip userinfo uniformly.
 
-#### Reliability
+#### Security
+
+- **Startup secret scrubbing & LLM saved-key pinning (`server/env_scrub.go`, `server/server.go`, `server/server_mgmt.go`, `Dockerfile`)**: also unsets `GEMINI_API_KEY` and `GOOGLE_API_KEY` on startup so child processes never inherit Gemini keys; pins saved LLM API keys to `(provider, base_url, proxy)` via `savedKeyAllowedForEndpoint` on `testLLM` and `pgListModels`; sets `PYTHONSAFEPATH=1` in the runtime image (from `failsafe-security/artex` #33, #35, #36).
+
+### Reliability
 
 - **Guarded agent hooks**: PromptOverride/ToolAugment/ToolResolve and the wrap-up and
   finding-traffic hooks are lock-guarded — server wiring can run while agents render

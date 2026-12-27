@@ -66,3 +66,19 @@ func TestNewAppliesSecretScrubOption(t *testing.T) {
 		t.Fatal("New did not apply WithSecretScrub: the secrets are still in the environment")
 	}
 }
+
+func TestSavedKeyAllowedForEndpoint(t *testing.T) {
+	t.Parallel()
+	if !savedKeyAllowedForEndpoint("openai", "https://api.openai.com/v1", "http://127.0.0.1:8080", "openai", "https://api.openai.com/v1/chat/completions", "http://127.0.0.1:8080/") {
+		t.Fatal("matching endpoint and proxy should allow saved key")
+	}
+	if savedKeyAllowedForEndpoint("openai", "https://api.openai.com/v1", "", "openai", "https://evil.example/v1", "") {
+		t.Fatal("changed base_url should reject saved key reuse")
+	}
+	if savedKeyAllowedForEndpoint("openai", "https://api.openai.com/v1", "http://proxy.internal:8080", "openai", "https://api.openai.com/v1", "http://attacker.example:8080") {
+		t.Fatal("changed proxy should reject saved key reuse")
+	}
+	if savedKeyAllowedForEndpoint("openai", "https://api.openai.com/v1", "", "anthropic", "https://api.openai.com/v1", "") {
+		t.Fatal("changed provider should reject saved key reuse")
+	}
+}

@@ -2180,20 +2180,23 @@ func (s *Server) pgListModels(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
-	// Resolve API key: form input > profile stored key.
-	apiKey := strings.TrimSpace(req.APIKey)
-	if apiKey == "" && req.ProfileID != nil {
-		if p, err := s.m.pg.ProfileByID(*req.ProfileID); err == nil && p != nil {
-			if req.Provider != "ollama" || p.Format == "ollama" {
-				apiKey = p.APIKey
-			}
-		}
-	}
 	if isMaskedSecret(req.Proxy) { // the form echoes the masked proxy: use the stored one
 		req.Proxy = ""
 		if req.ProfileID != nil {
 			if p, err := s.m.pg.ProfileByID(*req.ProfileID); err == nil && p != nil {
 				req.Proxy = p.Proxy
+			}
+		}
+	}
+	apiKey := strings.TrimSpace(req.APIKey)
+	if apiKey == "" && req.ProfileID != nil {
+		if p, err := s.m.pg.ProfileByID(*req.ProfileID); err == nil && p != nil {
+			if req.Provider != "ollama" || p.Format == "ollama" {
+				if !savedKeyAllowedForEndpoint(p.Format, p.BaseURL, p.Proxy, req.Provider, req.BaseURL, req.Proxy) {
+					writeJSON(w, 200, map[string]any{"ok": false, "error": "Changing provider, base_url, or proxy requires re-entering the API key"})
+					return
+				}
+				apiKey = p.APIKey
 			}
 		}
 	}

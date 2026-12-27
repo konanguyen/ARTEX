@@ -1544,6 +1544,10 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 	// 会话头名与自定义 UA 同理：表单未带时用已存 profile 的值兜底，再回落到 provider 默认值。
 	if stored != nil {
 		if cfg.APIKey == "" && (cfg.Provider() != "ollama" || stored.Format == "ollama") {
+			if !savedKeyAllowedForEndpoint(stored.Format, stored.BaseURL, stored.Proxy, req.Provider, req.BaseURL, req.Proxy) {
+				writeJSON(w, 200, map[string]any{"ok": false, "error": "Changing provider, base_url, or proxy requires re-entering the API key"})
+				return
+			}
 			cfg.APIKey = stored.APIKey
 		}
 		if cfg.SessionHeaderKey == "" {
