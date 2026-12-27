@@ -225,7 +225,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, 'target', $8, $9)
 ON CONFLICT (COALESCE(task_id,''), COALESCE(conversation_id,0), target_key)
     WHERE status = 'pending' AND target_key IS NOT NULL
 DO NOTHING RETURNING id`,
-		ruleID, convID, taskID, r.AgentName, r.ToolName, raw, r.Reason, firstAudit([]*InterceptAudit{r.Audit}), key).Scan(&id)
+		ruleID, convID, taskID, r.AgentName, r.ToolName, interceptInput(raw), interceptText(r.Reason), firstAudit([]*InterceptAudit{r.Audit}), interceptText(key)).Scan(&id)
 	if err == nil {
 		return id, true, nil
 	}
@@ -429,7 +429,7 @@ func (d *DB) LogTargetDecision(r TargetDecision) (int64, error) {
 	err := d.QueryRow(`
 INSERT INTO intercept_pending(conversation_id, task_id, agent_name, tool_name, tool_input, status, reason, decided_at, decision_source, audit, decided_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), 'target', $8, 'system') RETURNING id`,
-		convID, taskID, r.AgentName, r.ToolName, raw, r.Status, r.Reason, firstAudit([]*InterceptAudit{r.Audit})).Scan(&id)
+		convID, taskID, r.AgentName, r.ToolName, interceptInput(raw), r.Status, interceptText(r.Reason), firstAudit([]*InterceptAudit{r.Audit})).Scan(&id)
 	return id, err
 }
 

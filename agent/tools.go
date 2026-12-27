@@ -103,6 +103,33 @@ func detectStagnation(done, findings []*db.Node) []map[string]any {
 	return out
 }
 
+func extractDeadEnds(recentDone []*db.Node, yieldsOf map[int64][]int64, max int) []map[string]any {
+	if max <= 0 {
+		max = 8
+	}
+	var out []map[string]any
+	for _, n := range recentDone {
+		if n == nil || len(yieldsOf[n.ID]) > 0 {
+			continue
+		}
+		var p map[string]any
+		_ = json.Unmarshal(n.Payload, &p)
+		summary, _ := p["summary"].(string)
+		if summary == "" {
+			continue
+		}
+		out = append(out, map[string]any{
+			"id":      n.ID,
+			"state":   n.State,
+			"summary": summary,
+		})
+		if len(out) >= max {
+			break
+		}
+	}
+	return out
+}
+
 func compactIntents(ns []*db.Node, parentsOf, yieldsOf map[int64][]int64) []map[string]any {
 	out := make([]map[string]any, 0, len(ns))
 	for _, n := range ns {
@@ -551,6 +578,9 @@ func (t *ToolSet) graphOverviewData() map[string]any {
 			"directions":  stale,
 			"instruction": "these directions were dispatched repeatedly with zero findings produced since their first attempt — do NOT re-dispatch the same approach again; open a materially different direction, or judge the goal on the existing evidence instead of grinding",
 		}
+	}
+	if deadEnds := extractDeadEnds(recentDone, yieldsOf, 8); len(deadEnds) > 0 {
+		out["dead_ends"] = deadEnds
 	}
 	// findings 是任务里最高价值的产物 → 概览带最新一窗（≤10 条，vulnNodes 已按 id 降序即最新在前），
 	// 让 planner 每轮判目标时一眼看到最近确认的漏洞；全量/更早的用 list_findings 取。
