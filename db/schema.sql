@@ -1673,7 +1673,46 @@ ALTER TABLE chat_control_inputs ADD COLUMN IF NOT EXISTS source_kind TEXT NOT NU
 -- Coverage ledger (agent_reported layer, see db/coverage_ledger.go): what a worker
 -- examined, ruled out or left open, per (task, surface, risk_area). One current row
 -- per key; every write is also appended to coverage_ledger_history. A risk class with
--- no row is unexamined, never clean. Rows exist only for tasks with coverage_enabled.
+-- Chat Bridges (Telegram / IM bridge, approval push, and per-chat task selection)
+CREATE TABLE IF NOT EXISTS chat_bridges (
+    id             BIGSERIAL PRIMARY KEY,
+    kind           TEXT NOT NULL UNIQUE,
+    enabled        BOOLEAN NOT NULL DEFAULT false,
+    config         JSONB NOT NULL DEFAULT '{}'::jsonb,
+    allowed_chats  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    allowed_users  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    share_text     BOOLEAN NOT NULL DEFAULT false,
+    poll_offset    BIGINT NOT NULL DEFAULT 0,
+    config_version BIGINT NOT NULL DEFAULT 1,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS chat_bridge_chats (
+    kind       TEXT NOT NULL REFERENCES chat_bridges(kind) ON DELETE CASCADE,
+    chat_id    TEXT NOT NULL,
+    task_id    BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    chat_type  TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (kind, chat_id)
+);
+CREATE INDEX IF NOT EXISTS idx_chat_bridge_chats_task ON chat_bridge_chats(task_id);
+
+CREATE TABLE IF NOT EXISTS chat_bridge_approvals (
+    id           BIGSERIAL PRIMARY KEY,
+    kind         TEXT NOT NULL REFERENCES chat_bridges(kind) ON DELETE CASCADE,
+    chat_id      TEXT NOT NULL,
+    pending_id   BIGINT NOT NULL REFERENCES intercept_pending(id) ON DELETE CASCADE,
+    nonce_hash   TEXT NOT NULL UNIQUE,
+    message_id   TEXT NOT NULL DEFAULT '',
+    message_text TEXT NOT NULL DEFAULT '',
+    expires_at   TIMESTAMPTZ NOT NULL,
+    closed_at    TIMESTAMPTZ,
+    closed_by    TEXT NOT NULL DEFAULT '',
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (kind, chat_id, pending_id)
+);
+CREATE INDEX IF NOT EXISTS idx_chat_bridge_approvals_open ON chat_bridge_approvals(kind) WHERE closed_at IS NULL;
 CREATE TABLE IF NOT EXISTS coverage_ledger (
     id          BIGSERIAL PRIMARY KEY,
     task_id     BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,

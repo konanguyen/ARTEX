@@ -83,6 +83,8 @@ type Server struct {
 	// concurrent messages don't corrupt the shared exp<id>-main transcript.
 	chatMu   sync.Mutex
 	chatBusy map[string]bool
+
+	chatBridges *chatBridgeRunner
 	// chatCancel holds the cancel func for each in-flight conversation run (keyed by
 	// convBusyKey), so a manual stop can abort JUST that session's agent run. Set/
 	// cleared alongside chatBusy under chatMu. Aborting a run does NOT touch the P3
@@ -260,6 +262,10 @@ func newServer(ctx context.Context, m *Manager, skillDir string, dataDir string,
 		domainReg := s.domainToolRegistry()
 		wireTools(m.pg, domainReg) // 内置工具表：按 agent 过滤 + 覆盖描述/schema + 注入默认值
 		seedPrompts(m.pg)          // 内置 agent 默认提示词正文播种进 agent_prompts(仅空时)
+		s.chatBridges = newChatBridgeRunner(m.pg)
+		s.chatBridges.handlers = s.chatBridgeHandlers
+		go s.chatBridges.Run(s.ctx)
+		go s.runChatBridgeApprovals(s.ctx)
 		s.seedOrchestrationTools() // P2 跨任务编排工具 seed 进 tools 表(可按 agent 绑定)
 		if err := s.seedFindingRetester(); err != nil {
 			log.Printf("[retester] seed: %v", err)
@@ -915,6 +921,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/chat/upload", s.chatUpload) // 方式1 文件上传:落到会话/任务工作目录 uploads/
 	mux.HandleFunc("GET /api/tasks/{id}/chat/status", s.taskChatStatus)
 	mux.HandleFunc("POST /api/tasks/{id}/chat/stop", s.stopChat)
+	mux.HandleFunc("GET /api/chat-bridges", s.chatBridgeList)
+	mux.HandleFunc("PUT /api/chat-bridges/{kind}", s.chatBridgeSave)
+	mux.HandleFunc("POST /api/chat-bridges/{kind}/test", s.chatBridgeTest)
 
 	// --- 管理后台 API (PostgreSQL 数据源; 新版数据库与管理后台方案) ---
 	mux.HandleFunc("DELETE /api/tasks/{id}", s.pgDeleteTask)
@@ -4043,6 +4052,61 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
 	}
 	id, _ := strconv.ParseInt(t.ID, 10, 64)
 	s.admitCompatibilityChat(w, r, chatstate.SessionRef{TaskID: id, ExplorationID: t.ExpID, MainSeg: seg}, req.Message, req.Attachments)
+}
+
+type taskChatTurn struct {
+	Message      string
+	AgentMessage string
+	Done         func(answer string, err error)
+}
+
+var errTaskChatBusy = errors.New("task chat busy")
+
+func (s *Server) startTaskChat(t *Task, turn taskChatTurn) (mode, reply string, err error) {
+	if t == nil {
+		return "", "", errors.New("task not found")
+	}
+	agentMessage := turn.AgentMessage
+	if agentMessage == "" {
+		agentMessage = turn.Message
+	}
+	s.chatMu.Lock()
+	if s.chatBusy[t.ID] {
+		s.chatMu.Unlock()
+		return "", "", errTaskChatBusy
+	}
+	if !s.taskRuntimeAvailable(t, "mainagent") {
+		s.chatMu.Unlock()
+		return "rule", s.chatUnavailableReason(), nil
+	}
+	s.chatBusy[t.ID] = true
+	s.chatMu.Unlock()
+
+	go func() {
+		defer func() {
+			s.chatMu.Lock()
+			delete(s.chatBusy, t.ID)
+			s.chatMu.Unlock()
+		}()
+		seg, err := t.Store.CurrentMainSeg()
+		if err != nil {
+			if turn.Done != nil {
+				turn.Done("", err)
+			}
+			return
+		}
+		var as *db.AssetStore
+		if s.m != nil {
+			as = s.m.Assets()
+		}
+		taskID, _ := strconv.ParseInt(t.ID, 10, 64)
+		agents := s.agentsForTask(t)
+		answer, err := agents.main.Chat(s.ctx, taskID, seg, as, t.Store, t.Goal, agentMessage, t.TargetGuard.Hooks(), nil, nil, nil, nil, nil)
+		if turn.Done != nil {
+			turn.Done(answer, err)
+		}
+	}()
+	return "agent", "", nil
 }
 
 func (s *Server) cancelTaskChat(taskID string, cause error) bool {
