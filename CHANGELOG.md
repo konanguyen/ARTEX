@@ -11,6 +11,7 @@ Important changes to this project are recorded in this file, following
 
 ### Added
 
+- **New security/audit skills (`skills/`)**: added `finding-evidence`, `cloud-k8s-audit`, `ad-network-audit`, `binary-security-review`, `ai-app-security`, `greybox-source`, `gsc-sast`, `homoglyph`, and `third-party-code-review` (from `baarai/artex`).
 - **Dead-end intent surfacing (`agent/tools.go`, `agent/dead_ends_test.go`)**: `graph_overview` now surfaces `dead_ends` (up to 8 newest finished intents that yielded zero facts/findings) so planners and workers avoid repeating exhausted approaches (inspired by `baarai/artex`).
 - **CVSS v3.1 base vector parser, scorer, and finding field (`cvss/cvss.go`, `db/findings.go`, `server/dto.go`, `server/server.go`)**: validates and canonicalizes `CVSS:3.1/...` vectors, computes derived `cvss_score` and `cvss_rating` on `FindingDTO`, and supports updating/clearing `cvss_vector` via `PATCH /api/exploration/findings/{id}` (from `baarai/artex` #2084).
 - **CTF / Lab task mode (`task_mode: "ctf"`) and `skip_goal_decomposition` (`db/tasks.go`, `server/goals.go`, `server/server.go`, `docs/ctf-mode.md`, Web UI)**: adds `task_mode` (`goal`, `coverage`, `ctf`) and `skip_goal_decomposition` to task creation; `ctf` mode defaults `coverage_enabled=false` and `skip_goal_decomposition=true` so isolated lab/CTF runs start immediately with the goal verbatim (from `baarai/artex`).
@@ -23,6 +24,7 @@ Important changes to this project are recorded in this file, following
 
 ### Fixed
 
+- **Task template deleted-category 400 & custom HTTP tool URL credential refusal (`db/task_templates.go`, `server/customtool.go`)**: saving or updating a task template with a deleted `category_id` now returns 400 (`task category not found or invalid`) instead of 500; custom HTTP tools reject embedded `user:pass@host` URL credentials at save time and point to `headers` (from `baarai/artex`).
 - **NUL-byte & lone-surrogate sanitization for intercept/target-gate writes (`db/intercept.go`, `db/target_pins.go`)**: normalizes `\x00`, `\u0000`, lone surrogates, and invalid UTF-8 via `interceptText` and `interceptInput` before writing `intercept_pending` / `target_pins` so PostgreSQL `jsonb`/`text` inserts never fail on `%00` or `\u0000` payloads (from `baarai/artex`).
 
 ### Reliability
@@ -84,6 +86,7 @@ Important changes to this project are recorded in this file, following
 
 ### Fixed
 
+- **Task template deleted-category 400 & custom HTTP tool URL credential refusal (`db/task_templates.go`, `server/customtool.go`)**: saving or updating a task template with a deleted `category_id` now returns 400 (`task category not found or invalid`) instead of 500; custom HTTP tools reject embedded `user:pass@host` URL credentials at save time and point to `headers` (from `baarai/artex`).
 - **NUL-byte & lone-surrogate sanitization for intercept/target-gate writes (`db/intercept.go`, `db/target_pins.go`)**: normalizes `\x00`, `\u0000`, lone surrogates, and invalid UTF-8 via `interceptText` and `interceptInput` before writing `intercept_pending` / `target_pins` so PostgreSQL `jsonb`/`text` inserts never fail on `%00` or `\u0000` payloads (from `baarai/artex`).
 
 ### Reliability

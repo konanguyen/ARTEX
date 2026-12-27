@@ -335,6 +335,11 @@ func unmaskToolExec(storedKind string, stored json.RawMessage, kind string, in j
 	}
 	oldURL, _ := old["url"].(string)
 	newURL, _ := e["url"].(string)
+	if kind == "http" && strings.TrimSpace(newURL) != "" {
+		if u, err := url.Parse(strings.TrimSpace(newURL)); err == nil && u.User != nil {
+			return nil, fmt.Errorf("http tool url must not embed credentials (use the headers field instead)")
+		}
+	}
 	if kept && (oldURL != newURL || storedKind != kind) {
 		return nil, fmt.Errorf("destination changed (url or kind) while a stored secret was kept: re-enter the masked header/proxy/body or clear it; stored secrets are not sent to a new destination")
 	}
