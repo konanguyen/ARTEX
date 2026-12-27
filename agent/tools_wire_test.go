@@ -52,11 +52,11 @@ func TestWithWireToolsRequiresRecorder(t *testing.T) {
 	rec := &stubWireRecorder{}
 	ctx := WithWireRecorder(context.Background(), rec)
 	got := WithWireTools(ctx, ts, nil)
-	if len(got) != 2 {
-		t.Fatalf("WithWireTools with recorder = %d, want 2", len(got))
+	if len(got) != 3 {
+		t.Fatalf("WithWireTools with recorder = %d, want 3", len(got))
 	}
-	if got[0].Name() != "RawHTTP" || got[1].Name() != "RaceHTTP" {
-		t.Fatalf("unexpected tool names: %q, %q", got[0].Name(), got[1].Name())
+	if got[0].Name() != "RawHTTP" || got[1].Name() != "RaceHTTP" || got[2].Name() != "AuthMatrix" {
+		t.Fatalf("unexpected tool names: %q, %q, %q", got[0].Name(), got[1].Name(), got[2].Name())
 	}
 }
 
