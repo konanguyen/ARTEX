@@ -9,6 +9,10 @@ Important changes to this project are recorded in this file, following
 
 ## [Unreleased]
 
+### Reliability
+
+- **Repeated tool-failure loop guard (`agent/failloop.go`)**: wired `FailLoopGuard` into worker `steerHooks`; after 3 consecutive identical failing calls (same tool, canonical JSON input, and normalized error hash), the 4th identical retry is blocked with a pivot nudge instead of burning turns (from `failsafe-security/artex` #32).
+
 ## [0.4.0] - 2026-11-15
 
 ### Platform integration (PLAN phases 1-6 fully landed)

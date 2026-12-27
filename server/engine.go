@@ -522,6 +522,9 @@ func (e *Engine) drainSteer(intentID int64) (string, bool) {
 type steerHooks struct {
 	inner harness.HookRunner
 	drain func() (string, bool)
+	// failLoop catches repeated identical deterministic tool failures inside
+	// one worker run and blocks the next duplicate retry with a pivot nudge.
+	failLoop *agent.FailLoopGuard
 	// nudges 是本条意图已注入的空转续跑次数，上限 limit。指针:harness 持有的是
 	// steerHooks 的值拷贝，计数必须共享同一份。
 	nudges *atomic.Int64
@@ -577,6 +580,12 @@ func (h steerHooks) PreToolUse(ctx context.Context, name string, input []byte) (
 	if h.budget != nil && agent.BudgetWrapupBlocks(name) && h.budget.Exhausted() {
 		return true, agent.WorkerBudgetWrapup, nil
 	}
+	if h.failLoop != nil {
+		if blocked, msg := h.failLoop.Check(name, input); blocked {
+			log.Printf("[work %s] blocking repeated failing tool call %s", h.label, name)
+			return true, msg, nil
+		}
+	}
 	if h.inner != nil {
 		return h.inner.PreToolUse(ctx, name, input)
 	}
@@ -584,6 +593,9 @@ func (h steerHooks) PreToolUse(ctx context.Context, name string, input []byte) (
 }
 
 func (h steerHooks) PostToolUse(ctx context.Context, name string, input, result []byte, isErr bool) {
+	if h.failLoop != nil {
+		h.failLoop.Record(name, input, result, isErr)
+	}
 	if h.inner != nil {
 		h.inner.PostToolUse(ctx, name, input, result, isErr)
 	}
@@ -1107,12 +1119,13 @@ func (e *Engine) runIntent(ctx context.Context, t *Task, name string, worker *ag
 	// nudges 有意建在 model_error 重跑循环之外:空转续跑的上限是「这条意图」的总量，
 	// 重跑一轮不该把额度清零重来。
 	hooks := steerHooks{
-		inner:  t.Guard.Hooks(),
-		drain:  func() (string, bool) { return e.drainSteer(iid) },
-		nudges: &atomic.Int64{},
-		limit:  e.emptyTurnNudgeLimit(),
-		label:  label,
-		budget: meter,
+		inner:    t.Guard.Hooks(),
+		drain:    func() (string, bool) { return e.drainSteer(iid) },
+		failLoop: agent.NewFailLoopGuard(0),
+		nudges:   &atomic.Int64{},
+		limit:    e.emptyTurnNudgeLimit(),
+		label:    label,
+		budget:   meter,
 	}
 	wTaskID, _ := strconv.ParseInt(t.ID, 10, 64)
 	e.BeginLLMCall(t.ID)
