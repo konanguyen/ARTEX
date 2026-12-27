@@ -45,6 +45,10 @@ var noTargetTools = toolSet(
 	"traffic_search", "traffic_get", "traffic_blob", "diff_identity",
 	// knowledge & opt-in OOB token allocation
 	"knowledge_lookup", "cve_lookup", "oob_probe",
+	// Ghidra headless REST tools
+	"ghidra_status", "ghidra_analyze", "ghidra_job", "ghidra_functions",
+	"ghidra_decompile", "ghidra_strings", "ghidra_attack_surface",
+	"ghidra_summary", "ghidra_imports", "ghidra_xrefs", "ghidra_jobs", "ghidra_cancel",
 )
 
 func toolSet(names ...string) map[string]bool {
