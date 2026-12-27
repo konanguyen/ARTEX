@@ -11,6 +11,7 @@ Important changes to this project are recorded in this file, following
 
 ### Added
 
+- **Read-only `diff_identity` tool (`traffic/identity_diff.go`, `agent/tools_identity_diff.go`)**: compares two recorded HTTP exchanges across identities and reports deterministic verdicts (`candidate_bola`, `enforced`, `shared`, `session_expired`, `not_comparable`, `inconclusive`) without exposing credentials/cookies (from `failsafe-security/artex` #21).
 - **New security/audit skills (`skills/`)**: added `finding-evidence`, `cloud-k8s-audit`, `ad-network-audit`, `binary-security-review`, `ai-app-security`, `greybox-source`, `gsc-sast`, `homoglyph`, and `third-party-code-review` (from `baarai/artex`).
 - **Dead-end intent surfacing (`agent/tools.go`, `agent/dead_ends_test.go`)**: `graph_overview` now surfaces `dead_ends` (up to 8 newest finished intents that yielded zero facts/findings) so planners and workers avoid repeating exhausted approaches (inspired by `baarai/artex`).
 - **CVSS v3.1 base vector parser, scorer, and finding field (`cvss/cvss.go`, `db/findings.go`, `server/dto.go`, `server/server.go`)**: validates and canonicalizes `CVSS:3.1/...` vectors, computes derived `cvss_score` and `cvss_rating` on `FindingDTO`, and supports updating/clearing `cvss_vector` via `PATCH /api/exploration/findings/{id}` (from `baarai/artex` #2084).
@@ -20,10 +21,12 @@ Important changes to this project are recorded in this file, following
 
 ### Security
 
+- **Local workspace file-tool confinement & per-task `TMPDIR` isolation (`agent/local_file_tools.go`, `agent/worker.go`)**: normalizes `file_path`/`path` JSON keys case-insensitively, inspects dangling symlinks with a 40-hop cap so writes cannot escape the task workspace, and isolates `TMPDIR`/`TEMP`/`TMP`/`GOTMPDIR` per task (from `failsafe-security/artex` #32, #36).
 - **Startup secret scrubbing & LLM saved-key pinning (`server/env_scrub.go`, `server/server.go`, `server/server_mgmt.go`, `Dockerfile`)**: also unsets `GEMINI_API_KEY` and `GOOGLE_API_KEY` on startup so child processes never inherit Gemini keys; pins saved LLM API keys to `(provider, base_url, proxy)` via `savedKeyAllowedForEndpoint` on `testLLM` and `pgListModels`; sets `PYTHONSAFEPATH=1` in the runtime image (from `failsafe-security/artex` #33, #35, #36).
 
 ### Fixed
 
+- **Remote MCP `Host` header & seeded target URL punctuation (`mcphttp/client.go`, `server/server.go`)**: sets `req.Host` when a remote MCP server configures a custom `Host` header, and trims trailing prose punctuation from seeded target URLs in `parseTarget` (from `failsafe-security/artex` #28, `fd6376c`).
 - **Task template deleted-category 400 & custom HTTP tool URL credential refusal (`db/task_templates.go`, `server/customtool.go`)**: saving or updating a task template with a deleted `category_id` now returns 400 (`task category not found or invalid`) instead of 500; custom HTTP tools reject embedded `user:pass@host` URL credentials at save time and point to `headers` (from `baarai/artex`).
 - **NUL-byte & lone-surrogate sanitization for intercept/target-gate writes (`db/intercept.go`, `db/target_pins.go`)**: normalizes `\x00`, `\u0000`, lone surrogates, and invalid UTF-8 via `interceptText` and `interceptInput` before writing `intercept_pending` / `target_pins` so PostgreSQL `jsonb`/`text` inserts never fail on `%00` or `\u0000` payloads (from `baarai/artex`).
 
@@ -82,10 +85,12 @@ Important changes to this project are recorded in this file, following
 
 #### Security
 
+- **Local workspace file-tool confinement & per-task `TMPDIR` isolation (`agent/local_file_tools.go`, `agent/worker.go`)**: normalizes `file_path`/`path` JSON keys case-insensitively, inspects dangling symlinks with a 40-hop cap so writes cannot escape the task workspace, and isolates `TMPDIR`/`TEMP`/`TMP`/`GOTMPDIR` per task (from `failsafe-security/artex` #32, #36).
 - **Startup secret scrubbing & LLM saved-key pinning (`server/env_scrub.go`, `server/server.go`, `server/server_mgmt.go`, `Dockerfile`)**: also unsets `GEMINI_API_KEY` and `GOOGLE_API_KEY` on startup so child processes never inherit Gemini keys; pins saved LLM API keys to `(provider, base_url, proxy)` via `savedKeyAllowedForEndpoint` on `testLLM` and `pgListModels`; sets `PYTHONSAFEPATH=1` in the runtime image (from `failsafe-security/artex` #33, #35, #36).
 
 ### Fixed
 
+- **Remote MCP `Host` header & seeded target URL punctuation (`mcphttp/client.go`, `server/server.go`)**: sets `req.Host` when a remote MCP server configures a custom `Host` header, and trims trailing prose punctuation from seeded target URLs in `parseTarget` (from `failsafe-security/artex` #28, `fd6376c`).
 - **Task template deleted-category 400 & custom HTTP tool URL credential refusal (`db/task_templates.go`, `server/customtool.go`)**: saving or updating a task template with a deleted `category_id` now returns 400 (`task category not found or invalid`) instead of 500; custom HTTP tools reject embedded `user:pass@host` URL credentials at save time and point to `headers` (from `baarai/artex`).
 - **NUL-byte & lone-surrogate sanitization for intercept/target-gate writes (`db/intercept.go`, `db/target_pins.go`)**: normalizes `\x00`, `\u0000`, lone surrogates, and invalid UTF-8 via `interceptText` and `interceptInput` before writing `intercept_pending` / `target_pins` so PostgreSQL `jsonb`/`text` inserts never fail on `%00` or `\u0000` payloads (from `baarai/artex`).
 
