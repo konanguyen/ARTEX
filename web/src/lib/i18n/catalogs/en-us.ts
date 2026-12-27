@@ -1064,6 +1064,7 @@ export const en: Dictionary = {
   "findings.detail.backToList": "Back to findings list",
   "findings.detail.confidenceRationaleTitle": "Confidence rationale",
   "findings.detail.counterevidenceTitle": "Counterevidence",
+  "findings.detail.cvssTitle": "CVSS v3.1",
   "findings.detail.evidenceTitle": "Evidence / PoC",
   "findings.detail.fieldAssets": "Affected assets",
   "findings.detail.fieldFindingId": "Finding ID",

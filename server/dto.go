@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Autumn-27/artex/agent"
+	"github.com/Autumn-27/artex/cvss"
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/traffic"
 )
@@ -325,8 +326,11 @@ type FindingDTO struct {
 
 	ID        string `json:"id"`
 	FindingID string `json:"finding_id,omitempty"` // standalone findings-table id — the handle for status updates
-	VulnClass string `json:"vulnclass"`
-	Name      string `json:"name,omitempty"` // 漏洞名称;为空时前端回退展示 vulnclass
+	VulnClass  string   `json:"vulnclass"`
+	CVSSVector string   `json:"cvss_vector,omitempty"`
+	CVSSScore  *float64 `json:"cvss_score,omitempty"`
+	CVSSRating string   `json:"cvss_rating,omitempty"`
+	Name       string   `json:"name,omitempty"` // 漏洞名称;为空时前端回退展示 vulnclass
 	Severity  string `json:"severity"`       // critical | high | medium | low
 	Status    string `json:"status"`         // pending | in_progress | confirmed | resolved | fixed | false_positive | ignored | duplicate | risk_accepted
 	Summary   string `json:"summary"`
@@ -474,6 +478,14 @@ func findingFromDB(f *db.DBFinding, assets map[int64]*db.Asset) FindingDTO {
 		TS:        rfc3339(f.CreatedAt),
 	}
 	d.Assets = findingAssetDTOs(f.AssetIDs, assets)
+	if f.CVSSVector != "" {
+		if v, err := cvss.Parse(f.CVSSVector); err == nil {
+			score := v.Score()
+			d.CVSSVector = v.String()
+			d.CVSSScore = &score
+			d.CVSSRating = cvss.RatingForScore(score)
+		}
+	}
 	if f.TaskID != nil {
 		d.TaskID = i64s(*f.TaskID)
 		d.TaskDescription = f.TaskDescription

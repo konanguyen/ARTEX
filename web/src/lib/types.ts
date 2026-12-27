@@ -503,6 +503,9 @@ export interface Finding {
   verification_note?: string; // why the status was reached; empty when verified
   counterevidence?: string; // what was tested and did not work; optional, omitted when empty
   confidence_rationale?: string; // why the conclusion holds; optional, omitted when empty
+  cvss_vector?: string; // canonical CVSS v3.1 base vector; omitted when unset
+  cvss_score?: number; // derived base score (0.0-10.0); omitted when unset
+  cvss_rating?: string; // derived qualitative rating; omitted when unset
   id: string;
   finding_id?: string; // 独立 findings 表的行 id,状态更新的句柄(任务内旧节点可能缺失)
   vulnclass: string;

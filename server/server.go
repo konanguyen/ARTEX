@@ -23,6 +23,7 @@ import (
 
 	"github.com/Autumn-27/artex/agent"
 	"github.com/Autumn-27/artex/chatstate"
+	"github.com/Autumn-27/artex/cvss"
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/llmpool"
 	"github.com/Autumn-27/artex/llmrec"
@@ -2495,17 +2496,24 @@ func (s *Server) patchFinding(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Status    *string `json:"status"`
-		Severity  *string `json:"severity"`
-		Name      *string `json:"name"`
-		VulnClass *string `json:"vulnclass"`
+		Status     *string         `json:"status"`
+		Severity   *string         `json:"severity"`
+		Name       *string         `json:"name"`
+		VulnClass  *string         `json:"vulnclass"`
+		CVSSVector *string         `json:"cvss_vector"`
+		CVSSScore  json.RawMessage `json:"cvss_score"`
+		CVSSRating json.RawMessage `json:"cvss_rating"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, 400, "bad json: "+err.Error())
 		return
 	}
-	if body.Status == nil && body.Severity == nil && body.Name == nil && body.VulnClass == nil {
-		writeErr(w, 400, "nothing to update: provide status/severity/name/vulnclass")
+	if len(body.CVSSScore) > 0 || len(body.CVSSRating) > 0 {
+		writeErr(w, 400, "cvss_score and cvss_rating are derived from cvss_vector and cannot be set directly")
+		return
+	}
+	if body.Status == nil && body.Severity == nil && body.Name == nil && body.VulnClass == nil && body.CVSSVector == nil {
+		writeErr(w, 400, "nothing to update: provide status/severity/name/vulnclass/cvss_vector")
 		return
 	}
 	if body.Status != nil {
@@ -2557,6 +2565,26 @@ func (s *Server) patchFinding(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.VulnClass != nil {
 		n, err := s.m.pg.SetFindingVulnClass(id, strings.TrimSpace(*body.VulnClass))
+		if err != nil {
+			writeErr(w, 500, err.Error())
+			return
+		}
+		if n == 0 {
+			writeErr(w, 404, "finding not found")
+			return
+		}
+	}
+	if body.CVSSVector != nil {
+		vec := strings.TrimSpace(*body.CVSSVector)
+		if vec != "" {
+			parsed, err := cvss.Parse(vec)
+			if err != nil {
+				writeErr(w, 400, err.Error())
+				return
+			}
+			vec = parsed.String()
+		}
+		n, err := s.m.pg.SetFindingCVSSVector(id, vec)
 		if err != nil {
 			writeErr(w, 500, err.Error())
 			return

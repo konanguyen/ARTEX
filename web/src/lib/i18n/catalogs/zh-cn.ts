@@ -1033,6 +1033,7 @@ export const zhCN: Dictionary = {
   "findings.detail.backToList": "返回发现列表",
   "findings.detail.confidenceRationaleTitle": "置信依据",
   "findings.detail.counterevidenceTitle": "反证记录",
+  "findings.detail.cvssTitle": "CVSS v3.1",
   "findings.detail.evidenceTitle": "证据 / PoC",
   "findings.detail.fieldAssets": "涉及资产",
   "findings.detail.fieldFindingId": "漏洞 ID",

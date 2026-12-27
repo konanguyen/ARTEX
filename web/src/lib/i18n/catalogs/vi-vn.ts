@@ -1070,6 +1070,7 @@ export const vi: Dictionary = {
   "findings.detail.backToList": "Quay lại danh sách phát hiện",
   "findings.detail.confidenceRationaleTitle": "Cơ sở độ tin cậy",
   "findings.detail.counterevidenceTitle": "Bằng chứng phản bác",
+  "findings.detail.cvssTitle": "CVSS v3.1",
   "findings.detail.evidenceTitle": "Bằng chứng / PoC",
   "findings.detail.fieldAssets": "Tài sản liên quan",
   "findings.detail.fieldFindingId": "ID lỗ hổng",
