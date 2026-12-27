@@ -11,6 +11,10 @@ Important changes to this project are recorded in this file, following
 
 ### Added
 
+- **Knowledge base & CVE lookup (`knowledge/`, `agent/tools_knowledge.go`, `server/dto.go`)**: added `knowledge_lookup` (CWE/WSTG/ATT&CK offline taxonomy) and read-only `cve_lookup` tools, plus canonical `cwe` mapping on `FindingDTO` (from `baarai/artex`).
+- **Source code intelligence (`sourceintel/`)**: added JS/source-map extraction, first-party bundle filtering, dataflow & lead extraction, and secret redaction (including `#2384` Authorization parameter list scoping) (from `baarai/artex`).
+- **Multi-identity endpoint replay (`agent/auth_matrix.go`)**: added `AuthMatrix` worker tool to replay recorded endpoints across identities for BOLA/access-control verification (from `baarai/artex`).
+- **Opt-in OOB callback listener & `oob_probe` (`oob/`, `agent/tools_oob.go`)**: added task-scoped out-of-band callback listener and `oob_probe` worker tool (from `baarai/artex`).
 - **Wire attack compilers (`wire/`, `agent/tools_wire.go`)**: added `RawHTTP` (raw HTTP/1.1 framing, `desync_probe`, `waf_differential`) and `RaceHTTP` (concurrent HTTP/1.1 & HTTP/2 single-packet/gate racing) worker tools (from `baarai/artex`).
 - **Persistent Python interpreter (`agent/py_exec.go`)**: added `py_exec` worker tool keeping a stateful Python interpreter across calls, with FIONREAD deadline pipe draining (`#2308`) and 64-bit `SystemExit` clamping (`#2386`) (from `baarai/artex`).
 - **Deterministic SQLi/timing/contract probe tools (`agent/probe_tools.go`, `agent/probe_contract.go`)**: added `verify_sqli`, `verify_timing`, `batch_probe`, and `probe_body_contract` worker tools (from `baarai/artex`).

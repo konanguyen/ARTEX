@@ -43,6 +43,8 @@ var noTargetTools = toolSet(
 	"ask_operator",
 	// recorded traffic
 	"traffic_search", "traffic_get", "traffic_blob", "diff_identity",
+	// knowledge & opt-in OOB token allocation
+	"knowledge_lookup", "cve_lookup", "oob_probe",
 )
 
 func toolSet(names ...string) map[string]bool {

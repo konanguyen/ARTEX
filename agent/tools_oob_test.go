@@ -1,0 +1,94 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/Autumn-27/artex/oob"
+	actool "github.com/Autumn-27/norma/tool"
+)
+
+func TestOOBProbeToolDisabledByDefault(t *testing.T) {
+	prev := OOBStoreProvider()
+	SetOOBStoreProvider(nil)
+	t.Cleanup(func() { SetOOBStoreProvider(prev) })
+
+	tool := NewToolSet(nil, "").OOBProbeTool()
+	if tool.Name() != "oob_probe" {
+		t.Fatalf("unexpected name: %q", tool.Name())
+	}
+	if tool.IsReadOnly(nil) {
+		t.Fatal("oob_probe must not be marked read-only")
+	}
+
+	ctx := WithRunInfo(context.Background(), RunInfo{TaskID: 77, IntentID: 5})
+	in, _ := json.Marshal(map[string]any{"label": "ssrf"})
+	res, err := tool.Call(ctx, in, &actool.ToolContext{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.IsError || !strings.Contains(res.Flatten(), "disabled") {
+		t.Fatalf("disabled oob_probe result = isError=%v %q", res.IsError, res.Flatten())
+	}
+}
+
+func TestOOBProbeToolRequiresTaskContext(t *testing.T) {
+	store, err := oob.NewStore("https://oob.example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prev := OOBStoreProvider()
+	SetOOBStoreProvider(func() *oob.Store { return store })
+	t.Cleanup(func() { SetOOBStoreProvider(prev) })
+
+	tool := NewToolSet(nil, "").OOBProbeTool()
+	res, err := tool.Call(context.Background(), json.RawMessage(`{"label":"ssrf"}`), &actool.ToolContext{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.IsError || !strings.Contains(res.Flatten(), "task context") {
+		t.Fatalf("missing task context result = isError=%v %q", res.IsError, res.Flatten())
+	}
+}
+
+func TestOOBProbeToolAllocatesTaskAndIntentScopedCallback(t *testing.T) {
+	store, err := oob.NewStore("https://oob.example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prev := OOBStoreProvider()
+	SetOOBStoreProvider(func() *oob.Store { return store })
+	t.Cleanup(func() { SetOOBStoreProvider(prev) })
+
+	tool := NewToolSet(nil, "").OOBProbeTool()
+	ctx := WithRunInfo(context.Background(), RunInfo{TaskID: 77, IntentID: 5})
+	in, _ := json.Marshal(map[string]any{"label": "ssrf"})
+	res, err := tool.Call(ctx, in, &actool.ToolContext{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.IsError {
+		t.Fatalf("oob_probe failed: %s", res.Flatten())
+	}
+	var out struct {
+		Token       string `json:"token"`
+		CallbackURL string `json:"callback_url"`
+		Label       string `json:"label"`
+		IntentID    int64  `json:"intent_id"`
+	}
+	if err := json.Unmarshal([]byte(res.Flatten()), &out); err != nil {
+		t.Fatalf("output JSON: %v %q", err, res.Flatten())
+	}
+	if !strings.HasPrefix(out.Token, "oob_") || out.CallbackURL != "https://oob.example.test/oob/"+out.Token ||
+		out.Label != "ssrf" || out.IntentID != 5 {
+		t.Fatalf("oob_probe output = %+v", out)
+	}
+	if _, ok := store.RecordCallback(out.Token, "GET", "/oob/"+out.Token+"/hit", "203.0.113.5:1234"); !ok {
+		t.Fatal("allocated token was not valid in its task scope")
+	}
+	if got := store.Interactions("78"); len(got) != 0 {
+		t.Fatalf("task 78 observed task 77 probe: %+v", got)
+	}
+}
