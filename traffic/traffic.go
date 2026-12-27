@@ -766,7 +766,8 @@ func ftsQuote(s string) string {
 // of -1 skip the response-size bounds. An empty Sort/Order defaults to
 // newest-first by timestamp.
 type PageQuery struct {
-	Host    string // host substring
+	Hosts   []string // optional exact host allowlist (e.g. task-scoped export)
+	Host    string   // host substring
 	Method  string // exact method (case-insensitive)
 	Query   string // broad search box: metadata columns OR captured text
 	Body    string // content box: captured request/response text only (full-text)
@@ -824,6 +825,25 @@ func (t *Traffic) Page(f PageQuery, page, size int) (rows []ExchangeMeta, total 
 		}
 		where += cond
 		args = append(args, vs...)
+	}
+	if len(f.Hosts) > 0 {
+		clean := make([]string, 0, len(f.Hosts))
+		for _, h := range f.Hosts {
+			if h = strings.TrimSpace(h); h != "" {
+				clean = append(clean, h)
+			}
+		}
+		if len(clean) > 0 {
+			ph := strings.Repeat("?,", len(clean))
+			ph = ph[:len(ph)-1]
+			add("LOWER(host) IN ("+ph+")", func() []any {
+				out := make([]any, len(clean))
+				for i, h := range clean {
+					out[i] = strings.ToLower(h)
+				}
+				return out
+			}()...)
+		}
 	}
 	if h := strings.TrimSpace(f.Host); h != "" {
 		add("host LIKE ?", "%"+h+"%")

@@ -9,6 +9,10 @@ Important changes to this project are recorded in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- **HAR 1.2 traffic import & export (`traffic/har.go`, `server/traffic_har.go`)**: added `POST /api/traffic/import/har` (up to 32 MiB / 2,000 entries, deterministic `har-<sha256>` IDs, URL userinfo stripping, header control-char validation, blob spilling, FTS5 indexing) and `GET /api/traffic/export/har` (with task-scoped export isolation when `task_id` has zero recorded hosts, plus truncation metadata headers) (from `failsafe-security/artex` #34, #36).
+
 ### Reliability
 
 - **Repeated tool-failure loop guard (`agent/failloop.go`)**: wired `FailLoopGuard` into worker `steerHooks`; after 3 consecutive identical failing calls (same tool, canonical JSON input, and normalized error hash), the 4th identical retry is blocked with a pivot nudge instead of burning turns (from `failsafe-security/artex` #32).
