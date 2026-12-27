@@ -693,6 +693,9 @@ func (t *ToolSet) graphOverviewData() map[string]any {
 		out["task_credentials"] = creds
 		out["task_credentials_note"] = "test accounts for this task; use the matching entry for authenticated testing instead of registering a new account; entries with an empty password mean you must register that account first (strong unique password) and record it via save_task_credential; ALWAYS record accounts you register via save_task_credential"
 	}
+	if as := t.AttackStateForGraphOverview(context.Background()); as != nil {
+		out["attack_state"] = as
+	}
 	ws, err := t.outputWithdrawals()
 	if err != nil {
 		return map[string]any{"error": err.Error()}
