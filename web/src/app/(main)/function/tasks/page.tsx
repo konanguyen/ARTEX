@@ -3130,6 +3130,7 @@ function CreateTaskSheet({
   const [creating, setCreating] = React.useState(false);
   const [timeoutMin, setTimeoutMin] = React.useState(""); // 任务级超时(分钟);空/0 = 不限时
   const [heartbeatMin, setHeartbeatMin] = React.useState("10"); // planner 心跳(分钟);默认10,下限10(与后端一致)
+  const [bootstrapGraceSec, setBootstrapGraceSec] = React.useState("");
   const [seedFirstIntent, setSeedFirstIntent] = React.useState(false); // 创建时下发种子意图,worker 免等首轮 planner 直接开跑;默认关闭,走标准先规划再执行
   const [coverageEnabled, setCoverageEnabled] = React.useState(true); // 资产覆盖度功能;默认开。关闭=不计算/展示覆盖度、不累积范围、隐藏范围类工具(company 关联不受影响)
   const [taskMode, setTaskMode] = React.useState<"goal" | "coverage" | "ctf">("goal");
@@ -3201,6 +3202,7 @@ function CreateTaskSheet({
         timeoutSeconds: timeoutSec,
         seedFirstIntent,
         planHeartbeatSeconds: heartbeatSec,
+        bootstrapGraceSeconds: Math.min(600, Math.max(0, Number.parseInt(bootstrapGraceSec, 10) || 0)),
         coverageEnabled,
         taskMode,
         skipGoalDecomposition,
@@ -3222,6 +3224,7 @@ function CreateTaskSheet({
       setLLMProfileIDs([]);
       setTimeoutMin("");
       setHeartbeatMin("10");
+      setBootstrapGraceSec("");
       setSeedFirstIntent(false);
       setCoverageEnabled(true);
       setTaskMode("goal");
@@ -3420,6 +3423,22 @@ function CreateTaskSheet({
                   />
                   <p className="text-muted-foreground text-xs">
                     {t("tasks.new.heartbeatDesc")}
+                  </p>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="bootstrap-grace-sec">{t("tasks.new.bootstrapGraceLabel")}</Label>
+                  <Input
+                    id="bootstrap-grace-sec"
+                    type="number"
+                    min={0}
+                    max={600}
+                    className="w-40"
+                    placeholder="0"
+                    value={bootstrapGraceSec}
+                    onChange={(e) => setBootstrapGraceSec(e.target.value)}
+                  />
+                  <p className="text-muted-foreground text-xs">
+                    {t("tasks.new.bootstrapGraceDesc")}
                   </p>
                 </div>
                 <div className="grid gap-2">

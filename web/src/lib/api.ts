@@ -265,6 +265,7 @@ export const api = {
     timeoutSeconds?: number;
     seedFirstIntent?: boolean;
     planHeartbeatSeconds?: number;
+    bootstrapGraceSeconds?: number;
     coverageEnabled?: boolean;
     taskMode?: "goal" | "coverage" | "ctf";
     skipGoalDecomposition?: boolean;
@@ -282,6 +283,7 @@ export const api = {
       timeout_seconds: input.timeoutSeconds ?? 0,
       seed_first_intent: input.seedFirstIntent ?? false,
       plan_heartbeat_seconds: input.planHeartbeatSeconds ?? 0, // 0 = 后端归一到默认 600(10min)
+      bootstrap_grace_seconds: input.bootstrapGraceSeconds ?? 0,
       coverage_enabled: input.coverageEnabled ?? true, // 默认开;false=关闭资产覆盖度功能
       task_mode: input.taskMode ?? "goal",
       skip_goal_decomposition: input.skipGoalDecomposition ?? false,

@@ -191,19 +191,26 @@ function FindingDetailInner() {
                   )}
                 </CardContent>
               </Card>
-              {finding.cvss_vector?.trim() && (
+              {(finding.cvss_vector?.trim() || finding.cwe?.trim()) && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-sm">{t("findings.detail.cvssTitle")}</CardTitle>
                   </CardHeader>
                   <CardContent className="flex flex-wrap items-center gap-2 text-sm">
+                    {finding.cwe?.trim() && (
+                      <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs font-medium">
+                        {t("findings.detail.cweLabel")}: {finding.cwe}
+                      </span>
+                    )}
                     {finding.cvss_score !== undefined && (
                       <span className="rounded bg-muted px-2 py-0.5 font-mono font-semibold">
                         {finding.cvss_score.toFixed(1)}
                         {finding.cvss_rating ? ` (${finding.cvss_rating})` : ""}
                       </span>
                     )}
-                    <code className="rounded bg-muted px-2 py-0.5 font-mono text-xs">{finding.cvss_vector}</code>
+                    {finding.cvss_vector?.trim() && (
+                      <code className="rounded bg-muted px-2 py-0.5 font-mono text-xs">{finding.cvss_vector}</code>
+                    )}
                   </CardContent>
                 </Card>
               )}
