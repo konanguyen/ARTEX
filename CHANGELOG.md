@@ -11,6 +11,7 @@ Important changes to this project are recorded in this file, following
 
 ### Added
 
+- **Android static analysis, Ghidra tools, Landlock, Sandbox & JEPA (`android/`, `ghidra/`, `landlock/`, `sandbox/`, `jepa/`, `jepa_service/`, `skills/`)**: ported Android AXML/DEX/signing/surface analysis + `android-device`/`android-surface` skills, Ghidra headless REST client + 12 `ghidra_*` worker tools + `ghidra` skill, Linux Landlock filesystem sandboxing, container/Kubernetes sandbox package (including optional SELinux MCS `#1414`) + `electron-fuses` skill, and optional JEPA world-model sidecar (from `baarai/artex`).
 - **Telegram/IM Chat Bridge (`chatbridge/`, `db/chat_bridges.go`, `server/chatbridge*.go`, `intercept/risk.go`)**: adds Telegram chat bridge with per-chat task selection, approval push with risk scoring, and URL credential protection (from `baarai/artex`).
 - **S3-compatible cold archive store (`archivestore/`)**: adds `archivestore/s3.go` for S3-backed task archive storage (from `baarai/artex`).
 - **Hardening & Egress Guard (`hardening/`, `egress-guard/`)**: adds hardened SQL intercept rules and egress-guard container scripts/lists (from `baarai/artex`).
