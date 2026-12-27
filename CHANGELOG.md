@@ -11,6 +11,9 @@ Important changes to this project are recorded in this file, following
 
 ### Added
 
+- **Telegram/IM Chat Bridge (`chatbridge/`, `db/chat_bridges.go`, `server/chatbridge*.go`, `intercept/risk.go`)**: adds Telegram chat bridge with per-chat task selection, approval push with risk scoring, and URL credential protection (from `baarai/artex`).
+- **S3-compatible cold archive store (`archivestore/`)**: adds `archivestore/s3.go` for S3-backed task archive storage (from `baarai/artex`).
+- **Hardening & Egress Guard (`hardening/`, `egress-guard/`)**: adds hardened SQL intercept rules and egress-guard container scripts/lists (from `baarai/artex`).
 - **Per-host `attack_state` (`db/attack_state.go`, `agent/attack_state.go`, `agent/tools.go`)**: computes bounded, secret-redacted per-host state (services, addresses, principals, proven accesses) from task scope, assets, and credentials and surfaces it in `graph_overview` (from `baarai/artex`).
 - **Stall escalation & `bootstrap_grace_seconds` (`db/tasks.go`, `server/task_llm.go`, `server/manager.go`, `server/server.go`)**: adds `escalation_llm_profile_id` (`ARTEX_ESCALATION_LLM_PROFILE` / `ARTEX_ESCALATION_AFTER_STALLS`) and `bootstrap_grace_seconds` (0–600s) to task creation and runtime (from `baarai/artex`).
 - **Opt-in OpenTelemetry tracing (`telemetry/`)**: adds `telemetry` package for GenAI LLM call and tool-span tracing (`#1584`) (from `baarai/artex`).
@@ -38,6 +41,7 @@ Important changes to this project are recorded in this file, following
 
 ### Fixed
 
+- **Archived tasks in findings filter, notification ID validation, and default-port asset dedup (`db/findings.go`, `notify/filter.go`, `db/assets.go`)**: `FindingStats` now includes archived tasks that have findings (`#1674`); `notify.Filter.Validate` rejects non-positive `task_ids`/`asset_ids`; `normalizeURL` and `UpsertHTTPService`/`UpsertEndpoint` deduplicate explicit default ports (`:80`/`:443`) with bare origins (`#2036`) (from `baarai/artex`).
 - **Remote MCP `Host` header & seeded target URL punctuation (`mcphttp/client.go`, `server/server.go`)**: sets `req.Host` when a remote MCP server configures a custom `Host` header, and trims trailing prose punctuation from seeded target URLs in `parseTarget` (from `failsafe-security/artex` #28, `fd6376c`).
 - **Task template deleted-category 400 & custom HTTP tool URL credential refusal (`db/task_templates.go`, `server/customtool.go`)**: saving or updating a task template with a deleted `category_id` now returns 400 (`task category not found or invalid`) instead of 500; custom HTTP tools reject embedded `user:pass@host` URL credentials at save time and point to `headers` (from `baarai/artex`).
 - **NUL-byte & lone-surrogate sanitization for intercept/target-gate writes (`db/intercept.go`, `db/target_pins.go`)**: normalizes `\x00`, `\u0000`, lone surrogates, and invalid UTF-8 via `interceptText` and `interceptInput` before writing `intercept_pending` / `target_pins` so PostgreSQL `jsonb`/`text` inserts never fail on `%00` or `\u0000` payloads (from `baarai/artex`).
@@ -102,6 +106,7 @@ Important changes to this project are recorded in this file, following
 
 ### Fixed
 
+- **Archived tasks in findings filter, notification ID validation, and default-port asset dedup (`db/findings.go`, `notify/filter.go`, `db/assets.go`)**: `FindingStats` now includes archived tasks that have findings (`#1674`); `notify.Filter.Validate` rejects non-positive `task_ids`/`asset_ids`; `normalizeURL` and `UpsertHTTPService`/`UpsertEndpoint` deduplicate explicit default ports (`:80`/`:443`) with bare origins (`#2036`) (from `baarai/artex`).
 - **Remote MCP `Host` header & seeded target URL punctuation (`mcphttp/client.go`, `server/server.go`)**: sets `req.Host` when a remote MCP server configures a custom `Host` header, and trims trailing prose punctuation from seeded target URLs in `parseTarget` (from `failsafe-security/artex` #28, `fd6376c`).
 - **Task template deleted-category 400 & custom HTTP tool URL credential refusal (`db/task_templates.go`, `server/customtool.go`)**: saving or updating a task template with a deleted `category_id` now returns 400 (`task category not found or invalid`) instead of 500; custom HTTP tools reject embedded `user:pass@host` URL credentials at save time and point to `headers` (from `baarai/artex`).
 - **NUL-byte & lone-surrogate sanitization for intercept/target-gate writes (`db/intercept.go`, `db/target_pins.go`)**: normalizes `\x00`, `\u0000`, lone surrogates, and invalid UTF-8 via `interceptText` and `interceptInput` before writing `intercept_pending` / `target_pins` so PostgreSQL `jsonb`/`text` inserts never fail on `%00` or `\u0000` payloads (from `baarai/artex`).
