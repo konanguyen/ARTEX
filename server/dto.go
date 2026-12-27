@@ -9,6 +9,7 @@ import (
 	"github.com/Autumn-27/artex/agent"
 	"github.com/Autumn-27/artex/cvss"
 	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/artex/knowledge"
 	"github.com/Autumn-27/artex/traffic"
 )
 
@@ -327,6 +328,7 @@ type FindingDTO struct {
 	ID        string `json:"id"`
 	FindingID string `json:"finding_id,omitempty"` // standalone findings-table id — the handle for status updates
 	VulnClass  string   `json:"vulnclass"`
+	CWE        string   `json:"cwe,omitempty"`
 	CVSSVector string   `json:"cvss_vector,omitempty"`
 	CVSSScore  *float64 `json:"cvss_score,omitempty"`
 	CVSSRating string   `json:"cvss_rating,omitempty"`
@@ -401,6 +403,7 @@ func findingDTO(n *db.Node) FindingDTO {
 	d := FindingDTO{
 		ID:        i64s(n.ID),
 		VulnClass: p.VulnClass,
+		CWE:       knowledge.CanonicalCWE(p.VulnClass),
 		Name:      p.Name,
 		Severity:  p.Severity,
 		Status:    db.FindingPending,
@@ -469,6 +472,7 @@ func findingFromDB(f *db.DBFinding, assets map[int64]*db.Asset) FindingDTO {
 		PoELevel: f.PoELevel, VerificationStatus: f.VerificationStatus, VerificationNote: f.VerificationNote,
 		Counterevidence: f.Counterevidence, ConfidenceRationale: f.ConfidenceRationale,
 		VulnClass: f.VulnClass,
+		CWE:       knowledge.CanonicalCWE(f.VulnClass),
 		Name:      f.Name,
 		Severity:  f.Severity,
 		Status:    status,
