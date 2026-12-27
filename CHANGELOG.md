@@ -11,6 +11,10 @@ Important changes to this project are recorded in this file, following
 
 ### Added
 
+- **Per-host `attack_state` (`db/attack_state.go`, `agent/attack_state.go`, `agent/tools.go`)**: computes bounded, secret-redacted per-host state (services, addresses, principals, proven accesses) from task scope, assets, and credentials and surfaces it in `graph_overview` (from `baarai/artex`).
+- **Stall escalation & `bootstrap_grace_seconds` (`db/tasks.go`, `server/task_llm.go`, `server/manager.go`, `server/server.go`)**: adds `escalation_llm_profile_id` (`ARTEX_ESCALATION_LLM_PROFILE` / `ARTEX_ESCALATION_AFTER_STALLS`) and `bootstrap_grace_seconds` (0–600s) to task creation and runtime (from `baarai/artex`).
+- **Opt-in OpenTelemetry tracing (`telemetry/`)**: adds `telemetry` package for GenAI LLM call and tool-span tracing (`#1584`) (from `baarai/artex`).
+- **LLM endpoint policy & quota helpers (`llmpolicy/`)**: adds `llmpolicy` package for thinking-compatibility error detection, quota exhaustion detection, and endpoint defaults (from `baarai/artex`).
 - **Knowledge base & CVE lookup (`knowledge/`, `agent/tools_knowledge.go`, `server/dto.go`)**: added `knowledge_lookup` (CWE/WSTG/ATT&CK offline taxonomy) and read-only `cve_lookup` tools, plus canonical `cwe` mapping on `FindingDTO` (from `baarai/artex`).
 - **Source code intelligence (`sourceintel/`)**: added JS/source-map extraction, first-party bundle filtering, dataflow & lead extraction, and secret redaction (including `#2384` Authorization parameter list scoping) (from `baarai/artex`).
 - **Multi-identity endpoint replay (`agent/auth_matrix.go`)**: added `AuthMatrix` worker tool to replay recorded endpoints across identities for BOLA/access-control verification (from `baarai/artex`).
