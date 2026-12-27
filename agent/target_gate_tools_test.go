@@ -21,8 +21,24 @@ func TestDomainToolsDeclareNoTarget(t *testing.T) {
 	if targets := intercept.ExtractTargets("a_tool_the_gate_does_not_know", input); len(targets) == 0 {
 		t.Fatal("control: the input names targets, and an unknown tool is scanned")
 	}
+	networkExecTools := map[string]bool{
+		"RawHTTP":             true,
+		"RaceHTTP":            true,
+		"py_exec":             true,
+		"verify_sqli":         true,
+		"verify_timing":       true,
+		"batch_probe":         true,
+		"probe_body_contract": true,
+	}
 	for _, seed := range seeds {
-		if targets := intercept.ExtractTargets(seed.Key, input); len(targets) != 0 {
+		targets := intercept.ExtractTargets(seed.Key, input)
+		if networkExecTools[seed.Key] {
+			if len(targets) == 0 {
+				t.Errorf("%s: target-gated execution/network tool must extract targets", seed.Key)
+			}
+			continue
+		}
+		if len(targets) != 0 {
 			t.Errorf("%s: the gate reads targets %+v from a domain tool", seed.Key, targets)
 		}
 	}

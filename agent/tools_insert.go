@@ -673,6 +673,9 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		t.nodeDetail(),
 		// Read-only differential comparison across two recorded traffic exchanges.
 		t.diffIdentity(),
+		// Wire compilers, persistent Python execution, and deterministic probe tools.
+		t.rawHTTPTool(), t.raceHTTPTool(), t.pyExec(),
+		t.verifySQLiTool(), t.verifyTimingTool(), t.batchProbeTool(), t.probeBodyContractTool(),
 		// 以下工具仍【不给】worker，只留给 planner/main（读上下文、跨 work 复盘是规划职责，
 		// worker 只做单条意图的执行与写回）：list_facts / list_companies / list_worker_traces。
 	}

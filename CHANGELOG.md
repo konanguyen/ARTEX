@@ -11,6 +11,10 @@ Important changes to this project are recorded in this file, following
 
 ### Added
 
+- **Wire attack compilers (`wire/`, `agent/tools_wire.go`)**: added `RawHTTP` (raw HTTP/1.1 framing, `desync_probe`, `waf_differential`) and `RaceHTTP` (concurrent HTTP/1.1 & HTTP/2 single-packet/gate racing) worker tools (from `baarai/artex`).
+- **Persistent Python interpreter (`agent/py_exec.go`)**: added `py_exec` worker tool keeping a stateful Python interpreter across calls, with FIONREAD deadline pipe draining (`#2308`) and 64-bit `SystemExit` clamping (`#2386`) (from `baarai/artex`).
+- **Deterministic SQLi/timing/contract probe tools (`agent/probe_tools.go`, `agent/probe_contract.go`)**: added `verify_sqli`, `verify_timing`, `batch_probe`, and `probe_body_contract` worker tools (from `baarai/artex`).
+- **Built-in wordlists (`wordlists/`)**: added `api.txt`, `common.txt`, `params.txt`, `subdomains.txt`, and `fetch-seclists.sh` (from `baarai/artex`).
 - **Read-only `diff_identity` tool (`traffic/identity_diff.go`, `agent/tools_identity_diff.go`)**: compares two recorded HTTP exchanges across identities and reports deterministic verdicts (`candidate_bola`, `enforced`, `shared`, `session_expired`, `not_comparable`, `inconclusive`) without exposing credentials/cookies (from `failsafe-security/artex` #21).
 - **New security/audit skills (`skills/`)**: added `finding-evidence`, `cloud-k8s-audit`, `ad-network-audit`, `binary-security-review`, `ai-app-security`, `greybox-source`, `gsc-sast`, `homoglyph`, and `third-party-code-review` (from `baarai/artex`).
 - **Dead-end intent surfacing (`agent/tools.go`, `agent/dead_ends_test.go`)**: `graph_overview` now surfaces `dead_ends` (up to 8 newest finished intents that yielded zero facts/findings) so planners and workers avoid repeating exhausted approaches (inspired by `baarai/artex`).
