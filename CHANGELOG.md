@@ -56,6 +56,7 @@ Important changes to this project are recorded in this file, following
 
 ### CI
 
+- **Node 24 runner actions & Node 22 Docker runtime (`.github/workflows/ci.yml`, `.github/workflows/release.yml`, `Dockerfile`, `docs/dockerhub.md`)**: upgraded GitHub Actions steps (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-go@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `docker/*` v4/v6/v7, `softprops/action-gh-release@v3`) to Node 24-native majors to eliminate Node 20 deprecation warnings, and aligned `Dockerfile` web/runtime Node.js from 20 to 22 LTS.
 - **Docker Hub overview sync (`docs/dockerhub.md`, `.github/workflows/release.yml`)**: added `docs/dockerhub.md` and wired `peter-evans/dockerhub-description@v5` into the `docker` release job to sync the Docker Hub repository overview and short description on release tags.
 - **Multi-arch Docker Hub release workflow (`.github/workflows/release.yml`, `Dockerfile`, `docker-compose.yml`)**: updated the tag-triggered `docker` job to publish `linux/amd64` and `linux/arm64` images to `${{ secrets.DOCKERHUB_USERNAME }}/artex` (`v*` / semver / `latest`) using public `NPM_REGISTRY` and `GOPROXY` build args, removed obsolete `bin-linux-*` artifact plumbing, marked `web`/`gobuild`/`tools` build stages `--platform=$BUILDPLATFORM` to avoid QEMU overhead during cross-builds, and pointed `docker-compose.yml` to `konanguyen/artex`.
 

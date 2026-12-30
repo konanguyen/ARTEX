@@ -22,7 +22,7 @@ Open `http://127.0.0.1:8787` (first visit to `/setup` creates the admin password
 ## Included Tools
 
 - **Recon & Scanning**: `nuclei`, `httpx`, `subfinder`, `katana`, `ffuf`, `dalfox`, `sqlmap`, `subdive`, `bbot`, `nmap`, `whois`, `ripgrep`
-- **Browser Automation**: Node.js 20, `@playwright/mcp`, `@playwright/cli`, `playwright` + Chromium
+- **Browser Automation**: Node.js 22, `@playwright/mcp`, `@playwright/cli`, `playwright` + Chromium
 
 ## Ports & Volumes
 
