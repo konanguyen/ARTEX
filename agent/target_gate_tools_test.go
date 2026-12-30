@@ -29,6 +29,8 @@ func TestDomainToolsDeclareNoTarget(t *testing.T) {
 		"verify_timing":       true,
 		"batch_probe":         true,
 		"probe_body_contract": true,
+		"verify_graphql":      true,
+		"verify_jwt_oidc":     true,
 	}
 	for _, seed := range seeds {
 		targets := intercept.ExtractTargets(seed.Key, input)

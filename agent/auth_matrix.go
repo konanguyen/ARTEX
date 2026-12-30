@@ -85,10 +85,12 @@ type authMatrixRow struct {
 	Owner            *authMatrixAnswer `json:"owner,omitempty"`
 	Results          []authMatrixCell  `json:"results,omitempty"`
 
-	source  probeExchange
-	carried []probeHeader
-	owner   authMatrixIdentity
-	object  bool
+	source          probeExchange
+	carried         []probeHeader
+	csrf            authMatrixCookieCSRF
+	owner           authMatrixIdentity
+	ownerOverridden bool
+	object          bool
 }
 
 func authMatrixPrincipalSchema(description string, required ...any) map[string]any {
@@ -310,10 +312,22 @@ func planAuthMatrix(ctx context.Context, out *authMatrixOutput, owner *authMatri
 		credentials, carried := splitAccessHeaders(row.source.Headers)
 		row.carried = carried
 		row.owner = authMatrixIdentity{label: "owner", credentials: credentials}
+		allOwner := credentials
 		if owner != nil {
 			row.owner = *owner
+			row.ownerOverridden = true
+			allOwner = slices.Concat(credentials, row.owner.credentials)
 		}
-		refusal, mutates := authMatrixReplayRefusal(row.source, append(slices.Clone(credentials), row.owner.credentials...))
+		csrf, bodyUnsafe := analyzeAuthMatrixCookieCSRF(row.source, allOwner)
+		if bodyUnsafe {
+			csrf.Bodies = nil
+			csrf.bodySpans = nil
+			csrf.MultipartBoundary = ""
+		}
+		refusal, mutates := authMatrixReplayRefusal(row.source, allOwner)
+		if refusal == "credential_in_body" && !bodyUnsafe && csrf.HasCSRF() && csrf.HasBody() {
+			refusal = ""
+		}
 		row.Mutation = mutates
 		switch {
 		case refusal != "":
@@ -328,6 +342,12 @@ func planAuthMatrix(ctx context.Context, out *authMatrixOutput, owner *authMatri
 		if row.NotSent != "" {
 			continue
 		}
+		row.csrf = csrf
+		ownerReq, reason := row.requestFor(row.owner, true)
+		if reason != "" {
+			row.NotSent = reason
+			continue
+		}
 		row.OwnerPrincipal = authMatrixPrincipalOf(row.owner.credentials)
 		requests += len(identities)
 		if mutates {
@@ -335,7 +355,7 @@ func planAuthMatrix(ctx context.Context, out *authMatrixOutput, owner *authMatri
 		} else {
 			requests++
 		}
-		probes = append(probes, row.request(row.owner))
+		probes = append(probes, ownerReq)
 	}
 	if mutations > authMatrixMaxMutations {
 		return fmt.Errorf("%d endpoints may change the target, at most %d per call", mutations, authMatrixMaxMutations)
@@ -347,8 +367,23 @@ func planAuthMatrix(ctx context.Context, out *authMatrixOutput, owner *authMatri
 }
 
 func (row *authMatrixRow) request(as authMatrixIdentity) wire.RawHTTPRequest {
+	req, _ := row.requestFor(as, true)
+	return req
+}
+
+func (row *authMatrixRow) requestFor(as authMatrixIdentity, owner bool) (wire.RawHTTPRequest, string) {
 	req := wire.RawHTTPRequest{Method: row.source.Method, URL: row.source.URL, Body: row.source.Body, TimeoutMS: authMatrixTimeoutMS}
-	for _, headers := range [][]probeHeader{row.carried, as.credentials} {
+	carried := row.carried
+	var extra []probeHeader
+	if row.csrf.HasCSRF() && !(owner && !row.ownerOverridden) {
+		carried = row.csrf.StripCarried(carried)
+		var reason string
+		extra, req.Body, reason = applyAuthMatrixCookieCSRFWithReason(row.csrf, carried, as.credentials, row.source.Body)
+		if reason != "" {
+			return req, reason
+		}
+	}
+	for _, headers := range [][]probeHeader{carried, as.credentials, extra} {
 		for _, h := range headers {
 			req.Headers = append(req.Headers, wire.Header{Name: h.Name, Value: h.Value})
 		}
@@ -357,7 +392,7 @@ func (row *authMatrixRow) request(as authMatrixIdentity) wire.RawHTTPRequest {
 	if n := len(req.Body); n > 0 || req.Method == http.MethodPost || req.Method == http.MethodPut || req.Method == http.MethodPatch {
 		req.Headers = append(req.Headers, wire.Header{Name: "Content-Length", Value: strconv.Itoa(n)})
 	}
-	return req
+	return req, ""
 }
 
 // authMatrixSender sends one request at a time. Once stopped is set, nothing more goes out.
@@ -391,7 +426,11 @@ func (s *authMatrixSender) row(row *authMatrixRow, identities []authMatrixIdenti
 		// The owner's request is not repeated: the recorded answer stands for it.
 		row.Owner = &authMatrixAnswer{Status: baseline.Status, Bytes: len(baseline.Body), ExchangeID: row.SourceExchangeID}
 	} else {
-		answer, shown := s.send(row, row.owner)
+		answer, shown, reason := s.send(row, row.owner, true)
+		if reason != "" {
+			row.Owner = &authMatrixAnswer{Error: reason}
+			return
+		}
 		row.Owner = &shown
 		baseline = answer
 		if s.stopped != "" || shown.Error != "" {
@@ -410,7 +449,12 @@ func (s *authMatrixSender) row(row *authMatrixRow, identities []authMatrixIdenti
 			row.Results = append(row.Results, cell)
 			continue
 		}
-		got, shown := s.send(row, as)
+		got, shown, reason := s.send(row, as, false)
+		if reason != "" {
+			cell.Reasons = []string{reason}
+			row.Results = append(row.Results, cell)
+			continue
+		}
 		cell.authMatrixAnswer = shown
 		if shown.Error != "" {
 			cell.Reasons = []string{shown.Error}
@@ -448,8 +492,13 @@ func authMatrixMayHaveApplied(d accessDelta, got probeAnswer) bool {
 	return d.Outcome == "accepted" || d.Outcome == "unclear" && !rejected
 }
 
-func (s *authMatrixSender) send(row *authMatrixRow, as authMatrixIdentity) (probeAnswer, authMatrixAnswer) {
-	return s.deliver(row.request(as))
+func (s *authMatrixSender) send(row *authMatrixRow, as authMatrixIdentity, owner bool) (probeAnswer, authMatrixAnswer, string) {
+	req, reason := row.requestFor(as, owner)
+	if reason != "" {
+		return probeAnswer{}, authMatrixAnswer{}, reason
+	}
+	answer, shown := s.deliver(req)
+	return answer, shown, ""
 }
 
 // deliver sends one request and records it. Errors are fixed words: the text of

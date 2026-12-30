@@ -1,14 +1,19 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -622,4 +627,580 @@ func TestAuthMatrixNeedsNoCatalogRow(t *testing.T) {
 			t.Fatal("AuthMatrix is in the tool catalog")
 		}
 	}
+}
+
+func TestAuthMatrixDoubleSubmitCSRF(t *testing.T) {
+	const (
+		charlieSession = "sess-charlie-a1b2c3d4e5f6"
+		aliceXSRF      = "csrf-alice-11223344%3D"
+		aliceXSRFDec   = "csrf-alice-11223344="
+		bobXSRF        = "csrf-bob-998877665544%3D"
+		bobXSRFDec     = "csrf-bob-998877665544="
+		aliceFormCSRF  = "csrf-alice-form-5566"
+		bobFormCSRF    = "csrf-bob-form-778899001122"
+		freshOwnerXSRF = "csrf-alice-fresh-4455%3D"
+	)
+
+	type csrfHit struct {
+		method, path, who, xsrfHdr, contentLen, body string
+	}
+	var (
+		mu   sync.Mutex
+		hits []csrfHit
+	)
+	resetHits := func() { mu.Lock(); hits = nil; mu.Unlock() }
+	getHits := func() []csrfHit { mu.Lock(); defer mu.Unlock(); return slices.Clone(hits) }
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		who := "anon"
+		if c, err := r.Cookie("sid"); err == nil {
+			switch c.Value {
+			case aliceSession:
+				who = "alice"
+			case bobSession:
+				who = "bob"
+			case charlieSession:
+				who = "charlie"
+			}
+		}
+		mu.Lock()
+		hits = append(hits, csrfHit{
+			method:     r.Method,
+			path:       r.URL.Path,
+			who:        who,
+			xsrfHdr:    r.Header.Get("X-XSRF-TOKEN"),
+			contentLen: r.Header.Get("Content-Length"),
+			body:       string(body),
+		})
+		mu.Unlock()
+
+		switch r.URL.Path {
+		case "/api/me":
+			if who == "anon" {
+				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				return
+			}
+			fmt.Fprintf(w, `{"user":"%s"}`, who)
+		case "/api/orders/1001/read-csrf":
+			if who == "anon" {
+				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				return
+			}
+			c, err := r.Cookie("XSRF-TOKEN")
+			if err != nil {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			dec, decErr := url.PathUnescape(c.Value)
+			if decErr != nil || dec == "" || r.Header.Get("X-XSRF-TOKEN") != dec {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, `{"id":1001,"owner":"alice","email":"alice@shop.test","total":"99.00"}`)
+		case "/api/orders/1001/cancel":
+			if who == "anon" {
+				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				return
+			}
+			c, err := r.Cookie("XSRF-TOKEN")
+			if err != nil {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			dec, decErr := url.PathUnescape(c.Value)
+			if decErr != nil || dec == "" || r.Header.Get("X-XSRF-TOKEN") != dec {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, `{"cancelled":true,"order_id":1001}`)
+		case "/api/orders/1001/cancel-form":
+			if who == "anon" {
+				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				return
+			}
+			c, err := r.Cookie("csrftoken")
+			if err != nil || c.Value == "" {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			vals, parseErr := url.ParseQuery(string(body))
+			if parseErr != nil || vals.Get("_csrf") != c.Value {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, `{"cancelled":true,"order_id":1001}`)
+		case "/api/orders/1001/cancel-json":
+			if who == "anon" {
+				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				return
+			}
+			c, err := r.Cookie("csrftoken")
+			if err != nil || c.Value == "" {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			var payload struct {
+				CSRFToken string `json:"csrf_token"`
+			}
+			if json.Unmarshal(body, &payload) != nil || payload.CSRFToken != c.Value {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, `{"cancelled":true,"order_id":1001}`)
+		case "/api/orders/1001/cancel-multipart":
+			if who == "anon" {
+				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				return
+			}
+			c, err := r.Cookie("XSRF-TOKEN")
+			if err != nil || c.Value == "" {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			dec, decErr := url.PathUnescape(c.Value)
+			if decErr != nil || dec == "" {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			_, params, mtErr := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if mtErr != nil || params["boundary"] == "" {
+				http.Error(w, `{"error":"Invalid multipart"}`, http.StatusBadRequest)
+				return
+			}
+			mr := multipart.NewReader(bytes.NewReader(body), params["boundary"])
+			var gotCSRF string
+			for {
+				p, pErr := mr.NextPart()
+				if errors.Is(pErr, io.EOF) {
+					break
+				}
+				if pErr != nil {
+					http.Error(w, `{"error":"Invalid multipart"}`, http.StatusBadRequest)
+					return
+				}
+				b, _ := io.ReadAll(p)
+				_ = p.Close()
+				if p.FormName() == "_csrf" {
+					gotCSRF = string(b)
+				}
+			}
+			if gotCSRF != dec {
+				http.Error(w, `{"error":"Invalid CSRF"}`, http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, `{"cancelled":true,"order_id":1001}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	store, err := traffic.Open(t.TempDir(), "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prev := TrafficProvider()
+	SetTrafficProvider(func() *traffic.Traffic { return store })
+	t.Cleanup(func() {
+		SetTrafficProvider(prev)
+		_ = store.Close()
+	})
+	tr := &matrixStore{Traffic: store}
+	ctx := WithRunInfo(WithWireRecorder(context.Background(), tr), RunInfo{TaskID: 7, IntentID: 99})
+
+	record := func(method, path, body string, headers ...wire.Header) string {
+		t.Helper()
+		if body != "" {
+			headers = append(slices.Clone(headers), wire.Header{Name: "Content-Length", Value: strconv.Itoa(len(body))})
+		}
+		in, _ := json.Marshal(map[string]any{"method": method, "url": srv.URL + path, "body": body, "headers": headers})
+		res, err := (&ToolSet{}).rawHTTPTool().Call(ctx, in, &actool.ToolContext{})
+		var out struct {
+			ID string `json:"exchange_id"`
+		}
+		if err != nil || res.IsError || json.Unmarshal([]byte(resultText(res)), &out) != nil || out.ID == "" {
+			t.Fatalf("record %s %s: %v %s", method, path, err, resultText(res))
+		}
+		return out.ID
+	}
+
+	callMatrix := func(in map[string]any) (authMatrixOutput, string) {
+		t.Helper()
+		resetHits()
+		raw, _ := json.Marshal(in)
+		res, err := (&ToolSet{}).authMatrixTool().Call(ctx, raw, &actool.ToolContext{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := resultText(res)
+		for _, secret := range []string{aliceSession, bobSession, charlieSession, aliceXSRF, aliceXSRFDec, bobXSRF, bobXSRFDec, aliceFormCSRF, bobFormCSRF, freshOwnerXSRF} {
+			if strings.Contains(text, secret) {
+				t.Errorf("AuthMatrix output leaked %q", secret)
+			}
+		}
+		var out authMatrixOutput
+		if res.IsError {
+			return out, text
+		}
+		_, body, framed := strings.Cut(text, "field=auth_matrix]]\n")
+		body, _, closed := strings.Cut(body, "\n"+dataClosePrefix)
+		if !framed || !closed {
+			t.Fatalf("unframed result: %s", text)
+		}
+		if err := json.Unmarshal([]byte(body), &out); err != nil {
+			t.Fatalf("%v: %s", err, body)
+		}
+		return out, text
+	}
+
+	bobGET := record("GET", "/api/me", "",
+		wire.Header{Name: "Cookie", Value: "sid=" + bobSession + "; XSRF-TOKEN=" + bobXSRF + "; csrftoken=" + bobFormCSRF})
+	charlieGET := record("GET", "/api/me", "",
+		wire.Header{Name: "Cookie", Value: "sid=" + charlieSession})
+
+	t.Run("header double-submit CSRF IDOR", func(t *testing.T) {
+		aliceCancel := record("POST", "/api/orders/1001/cancel", `{"reason":"dup"}`,
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; XSRF-TOKEN=" + aliceXSRF},
+			wire.Header{Name: "X-XSRF-TOKEN", Value: aliceXSRFDec},
+			wire.Header{Name: "Content-Type", Value: "application/json"},
+		)
+		out, text := callMatrix(map[string]any{
+			"endpoints":       []string{aliceCancel},
+			"allow_mutations": true,
+			"identities": []any{
+				map[string]any{"label": "charlie", "exchange_id": charlieGET},
+				map[string]any{"label": "bob", "exchange_id": bobGET},
+			},
+		})
+		row := out.Endpoints[0]
+		if got := row.classes(); got != "anon=denied charlie=inconclusive bob=access_gap" {
+			t.Fatalf("classes = %q, want anon=denied charlie=inconclusive bob=access_gap (%s)", got, text)
+		}
+		if !slices.Equal(row.Results[1].Reasons, []string{"missing_csrf_cookie"}) || row.Results[1].ExchangeID != "" {
+			t.Errorf("charlie cell = %+v, want missing_csrf_cookie without sending", row.Results[1])
+		}
+		gotHits := getHits()
+		if len(gotHits) != 2 {
+			t.Fatalf("server hits = %+v, want exactly 2 (anon and bob; charlie must not be sent)", gotHits)
+		}
+		if gotHits[0].who != "anon" || gotHits[0].xsrfHdr != "" {
+			t.Errorf("anon hit = %+v, must never receive owner X-XSRF-TOKEN", gotHits[0])
+		}
+		if gotHits[1].who != "bob" || gotHits[1].xsrfHdr != bobXSRFDec {
+			t.Errorf("bob hit = %+v, want synthesized X-XSRF-TOKEN=%q", gotHits[1], bobXSRFDec)
+		}
+	})
+
+	t.Run("form and json body double-submit CSRF IDOR", func(t *testing.T) {
+		aliceForm := record("POST", "/api/orders/1001/cancel-form", "order_id=1001&_csrf="+aliceFormCSRF,
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; csrftoken=" + aliceFormCSRF},
+			wire.Header{Name: "Content-Type", Value: "application/x-www-form-urlencoded"},
+		)
+		aliceJSON := record("POST", "/api/orders/1001/cancel-json", `{"order_id":1001,"csrf_token":"`+aliceFormCSRF+`"}`,
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; csrftoken=" + aliceFormCSRF},
+			wire.Header{Name: "Content-Type", Value: "application/json"},
+		)
+		out, text := callMatrix(map[string]any{
+			"endpoints":       []string{aliceForm, aliceJSON},
+			"allow_mutations": true,
+			"identities": []any{
+				map[string]any{"label": "charlie", "exchange_id": charlieGET},
+				map[string]any{"label": "bob", "exchange_id": bobGET},
+			},
+		})
+		if len(out.Endpoints) != 2 {
+			t.Fatalf("endpoints = %d: %s", len(out.Endpoints), text)
+		}
+		for i, row := range out.Endpoints {
+			if got := row.classes(); got != "anon=denied charlie=inconclusive bob=access_gap" {
+				t.Fatalf("row %d classes = %q (%s)", i, got, text)
+			}
+			if !slices.Equal(row.Results[1].Reasons, []string{"missing_csrf_cookie"}) || row.Results[1].ExchangeID != "" {
+				t.Errorf("row %d charlie = %+v", i, row.Results[1])
+			}
+		}
+		gotHits := getHits()
+		if len(gotHits) != 4 {
+			t.Fatalf("hits = %+v, want 4", gotHits)
+		}
+		for _, h := range gotHits {
+			if strings.Contains(h.body, aliceFormCSRF) {
+				t.Errorf("hit leaked owner CSRF token in body: %+v", h)
+			}
+			if h.who == "charlie" {
+				t.Errorf("charlie should never be sent without CSRF cookie: %+v", h)
+			}
+		}
+		if gotHits[0].who != "anon" || gotHits[0].body != "order_id=1001&_csrf=" || gotHits[0].contentLen != strconv.Itoa(len(gotHits[0].body)) {
+			t.Errorf("anon form hit = %+v", gotHits[0])
+		}
+		if gotHits[1].who != "bob" || gotHits[1].body != "order_id=1001&_csrf="+bobFormCSRF || gotHits[1].contentLen != strconv.Itoa(len(gotHits[1].body)) {
+			t.Errorf("bob form hit = %+v", gotHits[1])
+		}
+		if gotHits[2].who != "anon" || gotHits[2].body != `{"order_id":1001,"csrf_token":""}` || gotHits[2].contentLen != strconv.Itoa(len(gotHits[2].body)) {
+			t.Errorf("anon json hit = %+v", gotHits[2])
+		}
+		if gotHits[3].who != "bob" || gotHits[3].body != `{"order_id":1001,"csrf_token":"`+bobFormCSRF+`"}` || gotHits[3].contentLen != strconv.Itoa(len(gotHits[3].body)) {
+			t.Errorf("bob json hit = %+v", gotHits[3])
+		}
+	})
+
+	t.Run("unsafe bodies still refused as credential_in_body", func(t *testing.T) {
+		withPassword := record("POST", "/api/orders/1001/cancel-form", "password=hunter2&_csrf="+aliceFormCSRF,
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; csrftoken=" + aliceFormCSRF},
+			wire.Header{Name: "Content-Type", Value: "application/x-www-form-urlencoded"},
+		)
+		staticCSRF := record("POST", "/api/orders/1001/cancel-form", "order_id=1001&_csrf=static-val-not-a-cookie",
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; csrftoken=" + aliceFormCSRF},
+			wire.Header{Name: "Content-Type", Value: "application/x-www-form-urlencoded"},
+		)
+		sidLeak := record("POST", "/api/orders/1001/cancel-json", `{"csrf_token":"`+aliceFormCSRF+`","note":"`+aliceSession+`"}`,
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; csrftoken=" + aliceFormCSRF},
+			wire.Header{Name: "Content-Type", Value: "application/json"},
+		)
+		out, text := callMatrix(map[string]any{
+			"endpoints":       []string{withPassword, staticCSRF, sidLeak},
+			"allow_mutations": true,
+			"identities":      []any{map[string]any{"label": "bob", "exchange_id": bobGET}},
+		})
+		for i, row := range out.Endpoints {
+			if row.NotSent != "credential_in_body" {
+				t.Errorf("row %d NotSent = %q, want credential_in_body (%s)", i, row.NotSent, text)
+			}
+		}
+		if len(getHits()) != 0 {
+			t.Errorf("expected 0 requests sent for refused bodies, got %+v", getHits())
+		}
+	})
+
+	t.Run("fresh owner override swaps CSRF header on read", func(t *testing.T) {
+		aliceRead := record("GET", "/api/orders/1001/read-csrf", "",
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; XSRF-TOKEN=" + aliceXSRF},
+			wire.Header{Name: "X-XSRF-TOKEN", Value: aliceXSRFDec},
+		)
+		out, text := callMatrix(map[string]any{
+			"endpoints":  []string{aliceRead},
+			"owner":      map[string]any{"headers": []wire.Header{{Name: "Cookie", Value: "sid=" + aliceSession + "; XSRF-TOKEN=" + freshOwnerXSRF}}},
+			"identities": []any{map[string]any{"label": "bob", "exchange_id": bobGET}},
+		})
+		row := out.Endpoints[0]
+		if got := row.classes(); got != "anon=denied bob=access_gap" || row.Owner.Status != 200 {
+			t.Fatalf("fresh owner override: owner=%+v classes=%q (%s)", row.Owner, got, text)
+		}
+		out, _ = callMatrix(map[string]any{
+			"endpoints":  []string{aliceRead},
+			"owner":      map[string]any{"headers": []wire.Header{{Name: "Cookie", Value: "sid=" + aliceSession}}},
+			"identities": []any{map[string]any{"label": "bob", "exchange_id": bobGET}},
+		})
+		if row := out.Endpoints[0]; row.NotSent != "missing_csrf_cookie" || row.Owner != nil || len(getHits()) != 0 {
+			t.Errorf("owner missing csrf cookie: row=%+v hits=%+v", row, getHits())
+		}
+	})
+
+	t.Run("owner override-only CSRF cookie admitted in refusal is also planned for swap", func(t *testing.T) {
+		const overrideOnlyCSRF = "csrf-override-only-9988"
+		reqBody := "order_id=1001&_csrf=" + overrideOnlyCSRF
+		overrideExchID, recErr := tr.RecordWireExchange(WireExchange{
+			TaskID:       "7",
+			IntentID:     99,
+			Method:       "POST",
+			URL:          srv.URL + "/api/orders/1001/cancel-form",
+			Status:       200,
+			RequestHead:  []byte(fmt.Sprintf("POST /api/orders/1001/cancel-form HTTP/1.1\r\nHost: %s\r\nCookie: sid=%s\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: %d\r\n\r\n", strings.TrimPrefix(srv.URL, "http://"), aliceSession, len(reqBody))),
+			RequestBody:  []byte(reqBody),
+			ResponseHead: []byte("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n"),
+			ResponseBody: []byte(`{"cancelled":true,"order_id":1001}`),
+		})
+		if recErr != nil {
+			t.Fatalf("RecordWireExchange: %v", recErr)
+		}
+		out, text := callMatrix(map[string]any{
+			"endpoints":       []string{overrideExchID},
+			"allow_mutations": true,
+			"owner": map[string]any{
+				"headers": []wire.Header{{Name: "Cookie", Value: "sid=" + aliceSession + "; csrftoken=" + overrideOnlyCSRF}},
+			},
+			"identities": []any{
+				map[string]any{"label": "charlie", "exchange_id": charlieGET},
+				map[string]any{"label": "bob", "exchange_id": bobGET},
+			},
+		})
+		row := out.Endpoints[0]
+		if got := row.classes(); got != "anon=denied charlie=inconclusive bob=access_gap" {
+			t.Fatalf("classes = %q, want anon=denied charlie=inconclusive bob=access_gap (%s)", got, text)
+		}
+		if !slices.Equal(row.Results[1].Reasons, []string{"missing_csrf_cookie"}) || row.Results[1].ExchangeID != "" {
+			t.Errorf("charlie cell = %+v, want missing_csrf_cookie without sending", row.Results[1])
+		}
+		gotHits := getHits()
+		if len(gotHits) != 2 {
+			t.Fatalf("server hits = %+v, want 2 (anon and bob)", gotHits)
+		}
+		for _, h := range gotHits {
+			if strings.Contains(h.body, overrideOnlyCSRF) {
+				t.Errorf("hit leaked override-only owner CSRF token: %+v", h)
+			}
+			if h.who == "charlie" {
+				t.Errorf("charlie must not be sent without CSRF cookie: %+v", h)
+			}
+		}
+		if gotHits[0].who != "anon" || gotHits[0].body != "order_id=1001&_csrf=" {
+			t.Errorf("anon hit = %+v, want blanked _csrf", gotHits[0])
+		}
+		if gotHits[1].who != "bob" || gotHits[1].body != "order_id=1001&_csrf="+bobFormCSRF {
+			t.Errorf("bob hit = %+v, want swapped _csrf=%q", gotHits[1], bobFormCSRF)
+		}
+	})
+
+	t.Run("identity with existing CSRF header but missing backing CSRF cookie is skipped", func(t *testing.T) {
+		aliceCancel := record("POST", "/api/orders/1001/cancel", `{"reason":"dup"}`,
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; XSRF-TOKEN=" + aliceXSRF},
+			wire.Header{Name: "X-XSRF-TOKEN", Value: aliceXSRFDec},
+			wire.Header{Name: "Content-Type", Value: "application/json"},
+		)
+		out, text := callMatrix(map[string]any{
+			"endpoints":       []string{aliceCancel},
+			"allow_mutations": true,
+			"identities": []any{
+				map[string]any{
+					"label": "charlie",
+					"headers": []wire.Header{
+						{Name: "Cookie", Value: "sid=" + charlieSession},
+						{Name: "X-XSRF-TOKEN", Value: "stale-charlie-token-1234"},
+					},
+				},
+				map[string]any{"label": "bob", "exchange_id": bobGET},
+			},
+		})
+		row := out.Endpoints[0]
+		if got := row.classes(); got != "anon=denied charlie=inconclusive bob=access_gap" {
+			t.Fatalf("classes = %q, want anon=denied charlie=inconclusive bob=access_gap (%s)", got, text)
+		}
+		if !slices.Equal(row.Results[1].Reasons, []string{"missing_csrf_cookie"}) || row.Results[1].ExchangeID != "" {
+			t.Errorf("charlie cell = %+v, want missing_csrf_cookie without sending", row.Results[1])
+		}
+		gotHits := getHits()
+		if len(gotHits) != 2 || gotHits[0].who != "anon" || gotHits[1].who != "bob" {
+			t.Fatalf("server hits = %+v, want only anon and bob", gotHits)
+		}
+	})
+
+	t.Run("ambiguous CSRF encoding reports csrf_encoding_ambiguous while absent cookie reports missing_csrf_cookie", func(t *testing.T) {
+		const (
+			daveSession = "sess-dave-deadbeef0001"
+			eveSession  = "sess-eve-deadbeef0002"
+		)
+		aliceJSON := record("POST", "/api/orders/1001/cancel-json", `{"order_id":1001,"csrf_token":"`+aliceFormCSRF+`"}`,
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; csrftoken=" + aliceFormCSRF},
+			wire.Header{Name: "Content-Type", Value: "application/json"},
+		)
+		out, text := callMatrix(map[string]any{
+			"endpoints":       []string{aliceJSON},
+			"allow_mutations": true,
+			"identities": []any{
+				map[string]any{"label": "charlie", "exchange_id": charlieGET},
+				map[string]any{
+					"label": "dave",
+					"headers": []wire.Header{
+						{Name: "Cookie", Value: "sid=" + daveSession + "; csrftoken=dave%2Ftoken-1234"},
+					},
+				},
+				map[string]any{"label": "bob", "exchange_id": bobGET},
+			},
+		})
+		row := out.Endpoints[0]
+		if got := row.classes(); got != "anon=denied charlie=inconclusive dave=inconclusive bob=access_gap" {
+			t.Fatalf("classes = %q, want anon=denied charlie=inconclusive dave=inconclusive bob=access_gap (%s)", got, text)
+		}
+		if !slices.Equal(row.Results[1].Reasons, []string{"missing_csrf_cookie"}) || row.Results[1].ExchangeID != "" {
+			t.Errorf("charlie cell = %+v, want missing_csrf_cookie without sending", row.Results[1])
+		}
+		if !slices.Equal(row.Results[2].Reasons, []string{"csrf_encoding_ambiguous"}) || row.Results[2].ExchangeID != "" {
+			t.Errorf("dave cell = %+v, want csrf_encoding_ambiguous without sending", row.Results[2])
+		}
+		if gotHits := getHits(); len(gotHits) != 2 || gotHits[0].who != "anon" || gotHits[1].who != "bob" {
+			t.Fatalf("server hits = %+v, want only anon and bob (charlie and dave must not be sent)", gotHits)
+		}
+
+		mpBody := "--b\r\nContent-Disposition: form-data; name=\"_csrf\"\r\n\r\n" + aliceXSRFDec + "\r\n--b\r\nContent-Disposition: form-data; name=\"reason\"\r\n\r\ndup\r\n--b--"
+		aliceMP := record("POST", "/api/orders/1001/cancel-multipart", mpBody,
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; XSRF-TOKEN=" + aliceXSRF},
+			wire.Header{Name: "Content-Type", Value: "multipart/form-data; boundary=b"},
+		)
+		out, text = callMatrix(map[string]any{
+			"endpoints":       []string{aliceMP},
+			"allow_mutations": true,
+			"identities": []any{
+				map[string]any{
+					"label": "eve",
+					"headers": []wire.Header{
+						{Name: "Cookie", Value: "sid=" + eveSession + "; XSRF-TOKEN=--b--"},
+					},
+				},
+				map[string]any{"label": "bob", "exchange_id": bobGET},
+			},
+		})
+		row = out.Endpoints[0]
+		if got := row.classes(); got != "anon=denied eve=inconclusive bob=access_gap" {
+			t.Fatalf("boundary collision classes = %q (%s)", got, text)
+		}
+		if !slices.Equal(row.Results[1].Reasons, []string{"csrf_encoding_ambiguous"}) || row.Results[1].ExchangeID != "" {
+			t.Errorf("eve cell = %+v, want csrf_encoding_ambiguous without sending", row.Results[1])
+		}
+		if gotHits := getHits(); len(gotHits) != 2 || gotHits[0].who != "anon" || gotHits[1].who != "bob" {
+			t.Fatalf("boundary collision hits = %+v, want only anon and bob", gotHits)
+		}
+
+		aliceRead := record("GET", "/api/orders/1001/read-csrf", "",
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; XSRF-TOKEN=" + aliceXSRF},
+			wire.Header{Name: "X-XSRF-TOKEN", Value: aliceXSRFDec},
+		)
+		out, _ = callMatrix(map[string]any{
+			"endpoints":  []string{aliceRead},
+			"owner":      map[string]any{"headers": []wire.Header{{Name: "Cookie", Value: "sid=" + aliceSession + "; XSRF-TOKEN=alice+fresh-4455"}}},
+			"identities": []any{map[string]any{"label": "bob", "exchange_id": bobGET}},
+		})
+		if row := out.Endpoints[0]; row.NotSent != "csrf_encoding_ambiguous" || row.Owner != nil || len(getHits()) != 0 {
+			t.Errorf("owner ambiguous csrf cookie: row=%+v hits=%+v", row, getHits())
+		}
+	})
+
+	t.Run("unsendable overridden owner mutation does not count toward mutation cap", func(t *testing.T) {
+		var endpoints []string
+		for i := range authMatrixMaxMutations {
+			endpoints = append(endpoints, record("POST", fmt.Sprintf("/api/me?n=%d", i), `{"ok":true}`,
+				wire.Header{Name: "Cookie", Value: "sid=" + aliceSession},
+				wire.Header{Name: "Content-Type", Value: "application/json"},
+			))
+		}
+		fifth := record("POST", "/api/orders/1001/cancel", `{"reason":"dup"}`,
+			wire.Header{Name: "Cookie", Value: "sid=" + aliceSession + "; XSRF-TOKEN=" + aliceXSRF},
+			wire.Header{Name: "X-XSRF-TOKEN", Value: aliceXSRFDec},
+			wire.Header{Name: "Content-Type", Value: "application/json"},
+		)
+		endpoints = append(endpoints, fifth)
+		out, text := callMatrix(map[string]any{
+			"endpoints":       endpoints,
+			"allow_mutations": true,
+			"owner":           map[string]any{"headers": []wire.Header{{Name: "Cookie", Value: "sid=" + aliceSession}}},
+			"identities":      []any{map[string]any{"label": "bob", "exchange_id": bobGET}},
+		})
+		if len(out.Endpoints) != authMatrixMaxMutations+1 {
+			t.Fatalf("expected %d endpoints without tripping mutation cap, got %d: %s", authMatrixMaxMutations+1, len(out.Endpoints), text)
+		}
+		if last := out.Endpoints[authMatrixMaxMutations]; last.NotSent != "missing_csrf_cookie" || last.Owner != nil {
+			t.Errorf("fifth row = %+v, want NotSent=missing_csrf_cookie and nil Owner", last)
+		}
+		for i := range authMatrixMaxMutations {
+			if out.Endpoints[i].NotSent != "" {
+				t.Errorf("row %d unexpectedly NotSent=%q", i, out.Endpoints[i].NotSent)
+			}
+		}
+		for _, h := range getHits() {
+			if h.path == "/api/orders/1001/cancel" {
+				t.Errorf("fifth row should never be sent: %+v", h)
+			}
+		}
+	})
 }
