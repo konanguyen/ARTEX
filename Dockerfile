@@ -94,6 +94,8 @@ ARG DALFOX_SHA256_AMD64=c11cfd2f8261973f0a2a2a1eba5a147ce77712a29acfa6343f9847fb
 ARG DALFOX_SHA256_ARM64=fd56b0b7da2d06868cd73b504f41d21314629feffcd5bdc97718db1c9dd2fa70
 ARG SQLMAP_VERSION=1.9.9
 ARG SQLMAP_COMMIT=cceda39208b5aad478de2c3f731df4239d9881f6
+ARG SUBDIVE_VERSION=v1.0.0
+ARG SUBDIVE_WORDLIST_SHA256=685fad386d19c3b7ecbcd18645606bc5c47a3b2339fa3d79f44c46bd9e79c1ef
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git unzip \
     && rm -rf /var/lib/apt/lists/*
@@ -136,7 +138,27 @@ RUN set -eux; \
     git clone --quiet --depth 1 --branch "$SQLMAP_VERSION" https://github.com/sqlmapproject/sqlmap /opt/sqlmap; \
     commit="$(git -C /opt/sqlmap rev-parse HEAD)"; \
     if [ "$commit" != "$SQLMAP_COMMIT" ]; then echo "sqlmap commit mismatch: want $SQLMAP_COMMIT got $commit" >&2; exit 1; fi; \
-    rm -rf /opt/sqlmap/.git
+    rm -rf /opt/sqlmap/.git; \
+    fetch_bin() { base="$1"; asset="$2"; sums="$3"; name="$4"; \
+      curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "$base/$asset" -o "/tmp/$asset"; \
+      curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "$base/$sums" -o /tmp/sums.txt; \
+      want="$(awk -v a="$asset" '$2 == a || $2 == "*" a { print $1 }' /tmp/sums.txt)"; \
+      if [ -z "$want" ]; then echo "no checksum entry for $asset" >&2; exit 1; fi; \
+      got="$(sha256sum "/tmp/$asset" | cut -d' ' -f1)"; \
+      if [ "$want" != "$got" ]; then echo "checksum mismatch for $asset: want $want got $got" >&2; exit 1; fi; \
+      install -m 0755 "/tmp/$asset" "/out/$name"; \
+      rm -f "/tmp/$asset" /tmp/sums.txt; }; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64) SUBDIVE_ARCH=x86_64 ;; \
+      arm64) SUBDIVE_ARCH=aarch64 ;; \
+    esac; \
+    fetch_bin "$gh/konanguyen/subdive/releases/download/$SUBDIVE_VERSION" \
+      "subdive-linux-${SUBDIVE_ARCH}" "SHA256SUMS" subdive; \
+    mkdir -p /opt/subdive/wordlists; \
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Discovery/DNS/subdomains-top1million-20000.txt" \
+      -o /opt/subdive/wordlists/subdomains-top1million-20000.txt; \
+    wgot="$(sha256sum /opt/subdive/wordlists/subdomains-top1million-20000.txt | cut -d' ' -f1)"; \
+    if [ "$wgot" != "$SUBDIVE_WORDLIST_SHA256" ]; then echo "wordlist checksum mismatch: want $SUBDIVE_WORDLIST_SHA256 got $wgot" >&2; exit 1; fi
 
 # -------------------------------------------------------- nuclei templates ---
 # nuclei ships no templates in the binary: on first run it clones
@@ -205,6 +227,7 @@ RUN set -eux; \
 # plus the baked nuclei template set (see the tools stage for why it is baked).
 COPY --from=tools /out/ /usr/local/bin/
 COPY --from=tools /opt/sqlmap /opt/sqlmap
+COPY --from=tools /opt/subdive /opt/subdive
 COPY --from=tools /opt/nuclei-templates /opt/nuclei-templates
 # Bundled ffuf wordlists (curated, offline-first): the agent gets a working
 # -w path with no download at runtime, which would fail under an egress
