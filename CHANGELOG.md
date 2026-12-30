@@ -9,6 +9,8 @@ Important changes to this project are recorded in this file, following
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
 ### Added
 
 - **Offline permission & analysis packages (`adgraph/`, `binaryintel/`, `cloudgraph/`, `codegraph/`, `openapi/`)**: ported AD permission/tunnel graph (`#2620`), PE/Mach-O/ELF binary intelligence (`#2563`, `#2623`, `#2624`), AWS/Azure/GCP/Kubernetes IAM graph (`#2621`), multi-language source/taint/gitobj analysis (`#2569`), and bounded OpenAPI 3.0/3.1 & Swagger 2.0 parser (`#2564`) (from `baarai/artex`).
