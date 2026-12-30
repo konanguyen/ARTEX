@@ -42,7 +42,7 @@ var noTargetTools = toolSet(
 	// the operator runs the command, not the platform
 	"ask_operator",
 	// recorded traffic
-	"traffic_search", "traffic_get", "traffic_blob", "diff_identity",
+	"traffic_search", "traffic_get", "traffic_blob", "diff_identity", "traffic_blind_diff",
 	// knowledge & opt-in OOB token allocation
 	"knowledge_lookup", "cve_lookup", "oob_probe", "oob_check",
 	"ingest_openapi_surface",
