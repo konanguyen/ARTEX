@@ -863,6 +863,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/exploration/findings/retests/active", s.listActiveFindingRetests)
 	mux.HandleFunc("POST /api/exploration/findings/{id}/retests", s.startFindingRetest)
 	mux.HandleFunc("PATCH /api/exploration/findings/{id}", s.patchFinding)
+	mux.HandleFunc("POST /api/exploration/findings/bulk-delete", s.bulkDeleteFindings)
 	mux.HandleFunc("DELETE /api/exploration/findings/{id}", s.deleteFinding)
 	mux.HandleFunc("GET /api/exploration/intents", s.intents)
 	mux.HandleFunc("GET /api/exploration/graph", s.explorationGraph)
@@ -2637,6 +2638,72 @@ func (s *Server) patchFinding(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, findingFromDB(f, s.resolveAssetIDs(f.AssetIDs)))
+}
+
+// maxBulkFindingStatus caps one bulk findings request. The UI acts on a page at a
+// time, so this is far above a normal selection and still bounds the work.
+const maxBulkFindingStatus = 500
+
+// normalizeFindingIDs drops non-positive and duplicate ids, then caps the list.
+func normalizeFindingIDs(ids []int64, capN int) []int64 {
+	seen := make(map[int64]bool, len(ids))
+	out := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if id <= 0 || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+		if capN > 0 && len(out) == capN {
+			break
+		}
+	}
+	return out
+}
+
+func bulkDeleteFindingIDs(raw []int64) ([]int64, error) {
+	ids := normalizeFindingIDs(raw, 0)
+	if len(ids) > maxBulkFindingStatus {
+		return nil, fmt.Errorf("too many finding ids: max %d", maxBulkFindingStatus)
+	}
+	return ids, nil
+}
+
+// bulkDeleteFindings permanently removes a batch of findings in one
+// transaction. Like the single-delete endpoint, deletion does not emit a
+// notification; missing ids are reported per id so they do not hide successful
+// deletions in the same request.
+func (s *Server) bulkDeleteFindings(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		IDs []int64 `json:"ids"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, 400, "bad json: "+err.Error())
+		return
+	}
+	ids, err := bulkDeleteFindingIDs(body.IDs)
+	if err != nil {
+		writeErr(w, 400, err.Error())
+		return
+	}
+	if len(ids) == 0 {
+		writeErr(w, 400, "no finding ids")
+		return
+	}
+	results, err := s.m.pg.DeleteFindings(r.Context(), ids)
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	deleted, missing := 0, 0
+	for _, res := range results {
+		if res.Found {
+			deleted++
+		} else {
+			missing++
+		}
+	}
+	writeJSON(w, 200, map[string]any{"deleted": deleted, "missing": missing, "results": results})
 }
 
 // deleteFinding removes a finding (findings row + originating exploration node).

@@ -96,6 +96,11 @@ func (a *assetRow) hostPort() (string, int) {
 	return hostPortOf(&n)
 }
 
+func (a *assetRow) servicePort() int {
+	n := a.coverageNode()
+	return servicePort(&n)
+}
+
 const findingAssetSelectCols = `a.id, a.type, COALESCE(a.company_id,0),
        COALESCE(a.domain,''), COALESCE(a.root_domain,''), COALESCE(a.ip,''),
        COALESCE(a.url,''), COALESCE(a.port,0), COALESCE(a.service_type,''),
@@ -307,8 +312,9 @@ func missingParents(byID map[int64]*assetRow) missingHosts {
 	for _, a := range byID {
 		switch a.kind {
 		case "service":
-			if host, _ := a.hostPort(); host != "" {
+			if host, port := a.hostPort(); host != "" {
 				haveService[host] = true
+				haveService[host+"|"+strconv.Itoa(port)] = true
 			}
 		case "subdomain":
 			haveDomain[a.domain] = true
@@ -326,9 +332,12 @@ func missingParents(byID map[int64]*assetRow) missingHosts {
 		switch a.kind {
 		case "service", "endpoint":
 			host, _ := a.hostPort()
-			// endpoint 先找同宿主的 service;端口对不上的 service 会以 Total=0
-			// 被最终过滤掉,不会污染树。
-			if a.kind == "endpoint" && host != "" && !haveService[host] {
+			// endpoint 先找同宿主同端口的 service;端口未知时退回同宿主任意 service。
+			service := host
+			if port := a.servicePort(); port > 0 {
+				service += "|" + strconv.Itoa(port)
+			}
+			if a.kind == "endpoint" && host != "" && !haveService[service] {
 				wantService[host] = true
 			}
 			if host != "" && !haveDomain[host] && !haveIP[host] && !haveRoot[host] {
@@ -501,7 +510,8 @@ func (d *DB) assembleFindingAssetNodes(byID map[int64]*assetRow) (map[string]*Fi
 				ipByAddr[a.ip], ipByAddr[host], rootByDomain[a.rootDomain], rootByDomain[host])
 		case "endpoint":
 			host, port := a.hostPort()
-			parent = firstOf(svcByHostPort[host+"|"+strconv.Itoa(port)], svcByHost[host],
+			parent = firstOf(svcByHostPort[host+"|"+strconv.Itoa(port)],
+				svcByHostPort[host+"|"+strconv.Itoa(a.servicePort())], svcByHost[host],
 				subByDomain[host], subByDomain[a.domain], ipByAddr[host], ipByAddr[a.ip],
 				rootByDomain[a.rootDomain], rootByDomain[host])
 		}
