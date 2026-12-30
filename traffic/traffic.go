@@ -49,7 +49,8 @@ CREATE TABLE IF NOT EXISTS exchanges (
   content_type TEXT,
   req_len      INTEGER,
   resp_len     INTEGER,
-  path         TEXT
+  path         TEXT,
+  duration_ms  INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_ex_host ON exchanges(host);
 CREATE INDEX IF NOT EXISTS idx_ex_tmpl ON exchanges(host, url_template);
@@ -170,6 +171,57 @@ type Traffic struct {
 	// transparent-passthrough paths honor it (go-mitmproxy's getUpstreamConn),
 	// so no host escapes it. Hot-swappable at runtime via SetUpstreamProxy.
 	upstream atomic.Pointer[url.URL]
+	// sessions holds RAM-only live browser session jars (session_vault.go).
+	// Never persisted to SQLite, PostgreSQL, archives, or HAR exports.
+	sessionsOnce sync.Once
+	sessions     *SessionVault
+}
+
+// Sessions returns the RAM-only browser session vault for this Traffic store.
+func (t *Traffic) Sessions() *SessionVault {
+	if t == nil {
+		return nil
+	}
+	t.sessionsOnce.Do(func() {
+		if t.sessions == nil {
+			t.sessions = NewSessionVault()
+		}
+	})
+	return t.sessions
+}
+
+// SessionCredentialsForURL resolves live browser session credentials for label
+// and rawURL from RAM.
+func (t *Traffic) SessionCredentialsForURL(label, rawURL string) ([]HARHeader, error) {
+	if t == nil {
+		return nil, ErrSessionNotFound
+	}
+	return t.Sessions().CredentialsForURL(label, rawURL)
+}
+
+// SessionSummaries returns metadata summaries of all live browser sessions.
+func (t *Traffic) SessionSummaries() []SessionSummary {
+	if t == nil {
+		return []SessionSummary{}
+	}
+	return t.Sessions().List()
+}
+
+// RedactSessionHead scrubs credential headers and remembered session secrets
+// from a raw HTTP request or response head.
+func (t *Traffic) RedactSessionHead(raw []byte) []byte {
+	if t == nil {
+		return append([]byte(nil), raw...)
+	}
+	return t.Sessions().RedactHead(raw)
+}
+
+// RedactSessionBytes scrubs remembered session secrets from raw bytes.
+func (t *Traffic) RedactSessionBytes(raw []byte) []byte {
+	if t == nil {
+		return append([]byte(nil), raw...)
+	}
+	return t.Sessions().RedactBytes(raw)
 }
 
 // Open initializes the traffic tree, blob store and SQLite index under dir.
@@ -195,7 +247,7 @@ func Open(dir, addr string) (*Traffic, error) {
 	if err != nil {
 		return nil, err
 	}
-	t := &Traffic{dir: dir, addr: addr, db: db, closed: make(chan struct{})}
+	t := &Traffic{dir: dir, addr: addr, db: db, closed: make(chan struct{}), sessions: NewSessionVault()}
 	if err := t.initIndex(); err != nil {
 		db.Close()
 		return nil, err
@@ -283,11 +335,48 @@ func (t *Traffic) initIndex() error {
 	if _, err := conn.ExecContext(ctx, indexSchema); err != nil {
 		return err
 	}
+	if err := ensureExchangesDurationColumn(ctx, conn); err != nil {
+		return err
+	}
 	if _, err := conn.ExecContext(ctx, ftsSchema); err != nil {
 		log.Printf("[traffic] full text index unavailable, body search disabled (metadata search unaffected): %v", err)
 		return nil
 	}
 	t.fts = true
+	return nil
+}
+
+// ensureExchangesDurationColumn adds the duration_ms column to indexes created
+// before HTTP round-trip latency was recorded. Existing rows keep 0.
+func ensureExchangesDurationColumn(ctx context.Context, conn *sql.Conn) error {
+	rows, err := conn.QueryContext(ctx, `PRAGMA table_info(exchanges)`)
+	if err != nil {
+		return err
+	}
+	has := false
+	for rows.Next() {
+		var cid int
+		var name, ctype string
+		var notnull int
+		var dflt any
+		var pk int
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
+			rows.Close()
+			return err
+		}
+		if name == "duration_ms" {
+			has = true
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if !has {
+		if _, err := conn.ExecContext(ctx, `ALTER TABLE exchanges ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0`); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -455,7 +544,7 @@ func (t *Traffic) record(f *mproxy.Flow) {
 	respB := t.spill(f.Response.Body, ct)
 
 	if err := t.insertExchange(id, now.Unix(), host, method, tmpl, url, f.Response.StatusCode, ct,
-		len(f.Request.Body), len(f.Response.Body), reqHead, reqB, respHead, respB); err != nil {
+		len(f.Request.Body), len(f.Response.Body), 0, reqHead, reqB, respHead, respB); err != nil {
 		log.Printf("[traffic] record %s failed (%v)", url, err)
 	}
 }
@@ -2085,7 +2174,7 @@ func (t *Traffic) Tools() []actool.CoreTool {
 		},
 	})
 
-	return []actool.CoreTool{search, get, blob}
+	return []actool.CoreTool{search, get, blob, t.BlindDiffTool()}
 }
 
 // SeedToolMetas returns the traffic tools built on a ZERO receiver, for seeding the

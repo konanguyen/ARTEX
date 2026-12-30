@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Autumn-27/artex/db"
+	"golang.org/x/net/http/httpguts"
 )
 
 const (
@@ -540,6 +541,128 @@ func isHTTPToken(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || bytes.IndexByte([]byte("!#$%&'*+-.^_`|~"), c) >= 0) {
+			return false
+		}
+	}
+	return true
+}
+
+// HARHeader is one HTTP header name/value pair in HAR format.
+type HARHeader = harNameVal
+
+func parseStoredResponseHead(raw string) (httpVersion, statusText string, headers []HARHeader) {
+	headers = []HARHeader{}
+	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
+	if len(lines) == 0 {
+		return "", "", headers
+	}
+	first := strings.TrimSpace(lines[0])
+	if parts := strings.SplitN(first, " ", 3); len(parts) >= 2 && strings.HasPrefix(strings.ToUpper(parts[0]), "HTTP") {
+		if strings.HasPrefix(strings.ToUpper(parts[0]), "HTTP/") {
+			httpVersion = strings.TrimSpace(parts[0])
+		}
+		if len(parts) == 3 {
+			statusText = strings.TrimSpace(parts[2])
+		}
+	}
+	headers = appendParsedHeaders(headers, lines[1:])
+	return httpVersion, statusText, headers
+}
+
+func appendParsedHeaders(dst []HARHeader, lines []string) []HARHeader {
+	for _, line := range lines {
+		line = strings.TrimRight(line, "\r")
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		colon := strings.IndexByte(line, ':')
+		if colon <= 0 {
+			continue
+		}
+		name := strings.TrimSpace(line[:colon])
+		if name == "" || !httpguts.ValidHeaderFieldName(name) {
+			continue
+		}
+		val := strings.TrimSpace(line[colon+1:])
+		dst = append(dst, HARHeader{Name: name, Value: val})
+	}
+	return dst
+}
+
+func contentEncodingHeader(headers []HARHeader) string {
+	var values []string
+	for _, h := range headers {
+		if strings.EqualFold(strings.TrimSpace(h.Name), "Content-Encoding") {
+			values = append(values, h.Value)
+		}
+	}
+	return strings.Join(values, ", ")
+}
+
+func redactURLUserinfo(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return ""
+	}
+	if u, err := url.Parse(s); err == nil {
+		if u.User == nil {
+			return s
+		}
+		u.User = nil
+		return u.String()
+	}
+	schemeEnd := strings.Index(s, "://")
+	if schemeEnd < 0 {
+		return s
+	}
+	rest := s[schemeEnd+3:]
+	authEnd := strings.IndexAny(rest, "/?#")
+	auth := rest
+	tail := ""
+	if authEnd >= 0 {
+		auth = rest[:authEnd]
+		tail = rest[authEnd:]
+	}
+	if at := strings.LastIndexByte(auth, '@'); at >= 0 {
+		return s[:schemeEnd+3] + auth[at+1:] + tail
+	}
+	if at := strings.IndexByte(rest, '@'); at >= 0 {
+		prefix := rest[:at]
+		if colon := strings.IndexByte(prefix, ':'); colon >= 0 &&
+			!strings.ContainsAny(prefix[:colon], "/?#[") &&
+			!isPortColon(prefix[colon+1:]) {
+			return s[:schemeEnd+3] + stripUserinfo(rest[at+1:])
+		}
+	}
+	return s
+}
+
+func stripUserinfo(rest string) string {
+	for {
+		end := strings.IndexAny(rest, "/?#")
+		auth := rest
+		tail := ""
+		if end >= 0 {
+			auth, tail = rest[:end], rest[end:]
+		}
+		at := strings.LastIndexByte(auth, '@')
+		if at < 0 {
+			return rest
+		}
+		rest = auth[at+1:] + tail
+	}
+}
+
+func isPortColon(rest string) bool {
+	end := strings.IndexAny(rest, "/?#@")
+	if end >= 0 {
+		rest = rest[:end]
+	}
+	if rest == "" {
+		return false
+	}
+	for i := 0; i < len(rest); i++ {
+		if rest[i] < '0' || rest[i] > '9' {
 			return false
 		}
 	}
