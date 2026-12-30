@@ -8,13 +8,13 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 
-// With no configuration at all, the resolved result must be all zeros — i.e. the
-// built-in defaults of the SDK and task_llm, byte-for-byte identical to before the "configurable retries" feature landed.
+// With no configuration at all, connect defaults to 10 attempts while the other
+// per-request layers remain zero (inheriting SDK and task_llm built-in defaults).
 func TestResolveRetryUnconfigured(t *testing.T) {
 	t.Parallel()
 	got := resolveRetry(db.RetryOverride{}, db.LLMRetryPolicy{})
-	if got != (agent.RetryConfig{}) {
-		t.Fatalf("resolveRetry=%+v, want zero", got)
+	if got != (agent.RetryConfig{ConnectAttempts: 10}) {
+		t.Fatalf("resolveRetry=%+v, want ConnectAttempts=10", got)
 	}
 	retries, backoff := sameProviderRetryPolicy(got)
 	if retries != sameProviderStreamRetries {

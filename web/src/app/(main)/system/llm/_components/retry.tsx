@@ -72,7 +72,7 @@ export const RETRY_LAYERS = {
       "Resends the same request verbatim. Once the stream has started (a 200 was received), a mid-stream drop is no longer this layer's business.",
     ),
     attemptsLabel: t("Retry attempts"),
-    defAttempts: 3,
+    defAttempts: 10,
     defInterval: t("0.5s→1s→2s exponential (capped at 8s)"),
     offHint: t("-1 = no retries at all; the failure bubbles up immediately"),
   },

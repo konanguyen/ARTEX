@@ -32,10 +32,14 @@ func resolveRetry(o db.RetryOverride, pol db.LLMRetryPolicy) agent.RetryConfig {
 	connect := o.Connect.Or(pol.Connect)
 	empty := o.Empty.Or(pol.Empty)
 	stream := o.Stream.Or(pol.Stream)
+	connectAttempts := connect.Attempts
+	if connectAttempts == 0 {
+		connectAttempts = 10
+	}
 	return agent.RetryConfig{
-		// The counts keep their raw "0=default / negative=off" semantics here: the
-		// SDK's MaxRetries / EmptyResponseRetries are fully isomorphic to this — let it parse them itself.
-		ConnectAttempts: connect.Attempts, ConnectInterval: connect.Interval(),
+		// Connect defaults to 10 attempts when unset (0); negative disables, >0 overrides.
+		// EmptyResponseRetries keeps "0=default / negative=off" for the SDK.
+		ConnectAttempts: connectAttempts, ConnectInterval: connect.Interval(),
 		EmptyAttempts: empty.Attempts, EmptyInterval: empty.Interval(),
 		StreamAttempts: stream.Attempts, StreamInterval: stream.Interval(),
 	}
