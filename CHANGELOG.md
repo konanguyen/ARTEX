@@ -52,6 +52,10 @@ Important changes to this project are recorded in this file, following
 
 - **Repeated tool-failure loop guard (`agent/failloop.go`)**: wired `FailLoopGuard` into worker `steerHooks`; after 3 consecutive identical failing calls (same tool, canonical JSON input, and normalized error hash), the 4th identical retry is blocked with a pivot nudge instead of burning turns (from `failsafe-security/artex` #32).
 
+### CI
+
+- **Multi-arch Docker Hub release workflow (`.github/workflows/release.yml`, `Dockerfile`, `docker-compose.yml`)**: updated the tag-triggered `docker` job to publish `linux/amd64` and `linux/arm64` images to `${{ secrets.DOCKERHUB_USERNAME }}/artex` (`v*` / semver / `latest`) using public `NPM_REGISTRY` and `GOPROXY` build args, removed obsolete `bin-linux-*` artifact plumbing, marked `web`/`gobuild`/`tools` build stages `--platform=$BUILDPLATFORM` to avoid QEMU overhead during cross-builds, and pointed `docker-compose.yml` to `konanguyen/artex`.
+
 ## [0.4.0] - 2026-11-15
 
 ### Platform integration (PLAN phases 1-6 fully landed)

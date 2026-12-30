@@ -10,7 +10,7 @@
 #   --build-arg NPM_REGISTRY=https://registry.npmmirror.com
 
 ########## 阶段 1：前端静态导出 ##########
-FROM node:20-bookworm AS web
+FROM --platform=$BUILDPLATFORM node:20-bookworm AS web
 ARG NPM_REGISTRY=https://registry.npmmirror.com
 WORKDIR /web
 # --ignore-scripts：跳过 prepare(husky)——容器里没有 .git，husky 会失败；
@@ -21,7 +21,7 @@ COPY web/ ./
 RUN NEXT_EXPORT=1 npm run build:static
 
 ########## 阶段 2：Go 后端（内嵌前端，静态编译）##########
-FROM golang:1.26-bookworm AS gobuild
+FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS gobuild
 ARG TARGETARCH
 ARG GOPROXY=https://goproxy.cn,https://proxy.golang.org,direct
 WORKDIR /src
@@ -41,7 +41,7 @@ RUN CGO_ENABLED=0 GOARCH="${TARGETARCH}" go build -tags embedui -trimpath -o /ou
 # 并用同一 release 内的 checksums 文件校验 sha256（可发现下载损坏/被换包/被移动的
 # tag；发布者本身被攻破则需另行信任机制）。sqlmap 无 release 二进制：浅克隆钉住
 # 的 tag，并核对预期的 commit。工具在构建平台下载，运行层直接 COPY 到 PATH。
-FROM debian:bookworm-slim AS tools
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS tools
 ARG TARGETARCH
 ARG NUCLEI_VERSION=v3.11.1
 ARG HTTPX_VERSION=v1.12.0
