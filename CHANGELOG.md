@@ -56,6 +56,7 @@ Important changes to this project are recorded in this file, following
 
 ### CI
 
+- **Docker Hub overview sync (`docs/dockerhub.md`, `.github/workflows/release.yml`)**: added `docs/dockerhub.md` and wired `peter-evans/dockerhub-description@v5` into the `docker` release job to sync the Docker Hub repository overview and short description on release tags.
 - **Multi-arch Docker Hub release workflow (`.github/workflows/release.yml`, `Dockerfile`, `docker-compose.yml`)**: updated the tag-triggered `docker` job to publish `linux/amd64` and `linux/arm64` images to `${{ secrets.DOCKERHUB_USERNAME }}/artex` (`v*` / semver / `latest`) using public `NPM_REGISTRY` and `GOPROXY` build args, removed obsolete `bin-linux-*` artifact plumbing, marked `web`/`gobuild`/`tools` build stages `--platform=$BUILDPLATFORM` to avoid QEMU overhead during cross-builds, and pointed `docker-compose.yml` to `konanguyen/artex`.
 
 ## [0.4.0] - 2026-11-15

@@ -25,7 +25,8 @@ web/next-env.d.ts
 *.swo
 
 # docs
-/docs/
+/docs/*
+!/docs/dockerhub.md
 
 # agent-local instructions/state (managed outside version control)
 /.agent/
