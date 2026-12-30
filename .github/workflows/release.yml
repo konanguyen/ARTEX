@@ -217,7 +217,7 @@ jobs:
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
-          images: ghcr.io/baarai/artex-${{ matrix.name }}
+          images: ghcr.io/konanguyen/artex-${{ matrix.name }}
           tags: |
             type=ref,event=tag
             type=semver,pattern={{version}}
@@ -239,7 +239,7 @@ jobs:
         if: github.event_name == 'push'
         run: |
           tag="${GITHUB_REF_NAME}"
-          image="ghcr.io/baarai/artex-${{ matrix.name }}:${tag}"
+          image="ghcr.io/konanguyen/artex-${{ matrix.name }}:${tag}"
           cfg="$(mktemp -d)"
           for attempt in 1 2 3; do
             if DOCKER_CONFIG="$cfg" docker manifest inspect "$image" >/dev/null; then
@@ -257,7 +257,7 @@ jobs:
       - name: Verify each published platform's binary architecture
         if: github.event_name == 'push' && matrix.verify_bin != ''
         env:
-          IMAGE: ghcr.io/baarai/artex-${{ matrix.name }}:${{ github.ref_name }}
+          IMAGE: ghcr.io/konanguyen/artex-${{ matrix.name }}:${{ github.ref_name }}
           BIN: ${{ matrix.verify_bin }}
         run: |
           for spec in linux/amd64:3e00 linux/arm64:b700; do
