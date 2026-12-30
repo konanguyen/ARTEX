@@ -136,6 +136,48 @@ var httpClient = &http.Client{
 	},
 }
 
+// sameOriginClient is httpClient with a stricter redirect policy, for channels
+// that send credentials in request headers. A redirect is followed only if it
+// keeps the original scheme, host and port.
+var sameOriginClient = &http.Client{
+	Timeout:       15 * time.Second,
+	Transport:     notifyTransport,
+	CheckRedirect: sameOriginRedirect,
+}
+
+func sameOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return errors.New("Too many redirects")
+	}
+	if len(via) > 0 && !sameOrigin(via[0].URL, req.URL) {
+		return fmt.Errorf("Refusing redirect to a different origin (%s → %s)", originOf(via[0].URL), originOf(req.URL))
+	}
+	return nil
+}
+
+func sameOrigin(a, b *url.URL) bool {
+	return strings.EqualFold(a.Scheme, b.Scheme) &&
+		strings.EqualFold(a.Hostname(), b.Hostname()) &&
+		effectivePort(a) == effectivePort(b)
+}
+
+func effectivePort(u *url.URL) string {
+	if p := u.Port(); p != "" {
+		return p
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+		return "443"
+	case "http":
+		return "80"
+	}
+	return ""
+}
+
+func originOf(u *url.URL) string {
+	return u.Scheme + "://" + u.Host
+}
+
 // respBodyLimit caps how much of the response body is read. An abnormal peer may
 // spit back oversized content, while all we need is the error code and a short
 // error description to show in the delivery history.
@@ -151,6 +193,10 @@ const respBodyLimit = 8 << 10
 // failures and 5xx/408/429 are "retryable"; the remaining 4xx are "permanent
 // failures" — retrying a 403 just logs the same error 3 times.
 func doJSON(ctx context.Context, method, url string, headers map[string]string, payload any) ([]byte, error) {
+	return doRequest(ctx, httpClient, method, url, headers, payload, true)
+}
+
+func doRequest(ctx context.Context, client *http.Client, method, url string, headers map[string]string, payload any, includeResponseBody bool) ([]byte, error) {
 	var body io.Reader
 	if payload != nil {
 		raw, err := json.Marshal(payload)
@@ -174,7 +220,7 @@ func doJSON(ctx context.Context, method, url string, headers map[string]string, 
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	resp, err := httpClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("Request failed: %s", redactTransportError(err))
 	}
@@ -186,15 +232,19 @@ func doJSON(ctx context.Context, method, url string, headers map[string]string, 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		return raw, nil
 	}
+	detail := fmt.Sprintf("(HTTP %d)", resp.StatusCode)
+	if includeResponseBody {
+		detail = fmt.Sprintf("(HTTP %d): %s", resp.StatusCode, snippet(raw))
+	}
 	// 429 (rate limit) and 408 (timeout) are worth retrying; the remaining 4xx
 	// are configuration or permission problems, and retrying is pointless.
 	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusRequestTimeout {
-		return nil, fmt.Errorf("Remote rate limited or timed out (HTTP %d): %s", resp.StatusCode, snippet(raw))
+		return nil, fmt.Errorf("Remote rate limited or timed out %s", detail)
 	}
 	if resp.StatusCode >= 500 {
-		return nil, fmt.Errorf("Remote service error (HTTP %d): %s", resp.StatusCode, snippet(raw))
+		return nil, fmt.Errorf("Remote service error %s", detail)
 	}
-	return nil, Permanent(fmt.Errorf("Remote rejected request (HTTP %d): %s", resp.StatusCode, snippet(raw)))
+	return nil, Permanent(fmt.Errorf("Remote rejected request %s", detail))
 }
 
 // snippet compresses a response body into a one-line short text for error

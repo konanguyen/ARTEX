@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"mime"
 	"net"
+	"net/mail"
 	"net/smtp"
 	"strconv"
 	"strings"
@@ -51,11 +52,19 @@ func (emailChannel) Validate(cfg map[string]any) error {
 	if port <= 0 || port > 65535 {
 		return errors.New("Invalid SMTP port (must be 1-65535)")
 	}
-	if cfgString(cfg, "from") == "" {
+	from := cfgString(cfg, "from")
+	if from == "" {
 		return errors.New("Missing sender address")
 	}
-	if len(cfgStrings(cfg, "to")) == 0 {
+	to := cfgStrings(cfg, "to")
+	if len(to) == 0 {
 		return errors.New("At least one recipient address is required")
+	}
+	if _, err := senderAddress(from); err != nil {
+		return err
+	}
+	if _, err := parseRecipients(to); err != nil {
+		return err
 	}
 	return nil
 }
@@ -72,7 +81,11 @@ func (c emailChannel) Send(ctx context.Context, cfg map[string]any, m Message) (
 	password := cfgString(cfg, "password")
 	implicitTLS := cfgBool(cfg, "tls")
 
-	msg, err := buildEmailMessage(from, to, m)
+	sender, err := senderAddress(from)
+	if err != nil {
+		return 0, Permanent(err)
+	}
+	msg, recipients, err := buildEmailMessageWithRecipients(from, sender, to, m)
 	if err != nil {
 		return 0, Permanent(err)
 	}
@@ -106,12 +119,14 @@ func (c emailChannel) Send(ctx context.Context, cfg map[string]any, m Message) (
 			return 0, Permanent(fmt.Errorf("SMTP authentication failed: %w", err))
 		}
 	}
-	if err := client.Mail(from); err != nil {
-		return 0, smtpStageError(fmt.Sprintf("Sender %s rejected", from), err)
+	envelopeFrom := addrSpec(sender)
+	if err := client.Mail(envelopeFrom); err != nil {
+		return 0, smtpStageError(fmt.Sprintf("Sender %s rejected", envelopeFrom), err)
 	}
-	for _, rcpt := range to {
-		if err := client.Rcpt(rcpt); err != nil {
-			return 0, smtpStageError(fmt.Sprintf("Recipient %s rejected", rcpt), err)
+	for _, rcpt := range recipients {
+		envelope := rcpt.envelope()
+		if err := client.Rcpt(envelope); err != nil {
+			return 0, smtpStageError(fmt.Sprintf("Recipient %s rejected", envelope), err)
 		}
 	}
 	w, err := client.Data()
@@ -217,9 +232,26 @@ func smtpReplyCode(text string) int {
 // over-long lines; second, base64 never produces a line starting with ".",
 // avoiding SMTP dot-stuffing entirely.
 func buildEmailMessage(from string, to []string, m Message) (string, error) {
+	sender, err := senderAddress(from)
+	if err != nil {
+		return "", err
+	}
+	msg, _, err := buildEmailMessageWithRecipients(from, sender, to, m)
+	return msg, err
+}
+
+func buildEmailMessageWithRecipients(_ string, sender *mail.Address, to []string, m Message) (string, []recipient, error) {
+	recipients, err := parseRecipients(to)
+	if err != nil {
+		return "", nil, err
+	}
+	formatted := make([]string, 0, len(recipients))
+	for _, rcpt := range recipients {
+		formatted = append(formatted, rcpt.header())
+	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "From: %s\r\n", from)
-	fmt.Fprintf(&b, "To: %s\r\n", strings.Join(to, ", "))
+	fmt.Fprintf(&b, "From: %s\r\n", formatAddress(sender))
+	fmt.Fprintf(&b, "To: %s\r\n", strings.Join(formatted, ", "))
 	// A non-ASCII subject must be RFC 2047 encoded, otherwise clients display it
 	// as mojibake.
 	fmt.Fprintf(&b, "Subject: %s\r\n", mime.QEncoding.Encode("utf-8", htmlTitle(m)))
@@ -235,5 +267,67 @@ func buildEmailMessage(from string, to []string, m Message) (string, error) {
 		encoded = encoded[76:]
 	}
 	b.WriteString(encoded + "\r\n")
-	return b.String(), nil
+	return b.String(), recipients, nil
+}
+
+func senderAddress(from string) (*mail.Address, error) {
+	if hasLineBreak(from) {
+		return nil, errors.New("Sender address must not contain line breaks")
+	}
+	addr, err := mail.ParseAddress(from)
+	if err != nil {
+		return nil, fmt.Errorf("Invalid sender address: %w", err)
+	}
+	return addr, nil
+}
+
+type recipient struct {
+	addr *mail.Address
+	raw  string
+}
+
+func (r recipient) header() string {
+	if r.addr == nil {
+		return r.raw
+	}
+	return formatAddress(r.addr)
+}
+
+func (r recipient) envelope() string {
+	if r.addr == nil {
+		return r.raw
+	}
+	return addrSpec(r.addr)
+}
+
+func parseRecipients(to []string) ([]recipient, error) {
+	recipients := make([]recipient, 0, len(to))
+	for _, raw := range to {
+		if hasLineBreak(raw) {
+			return nil, errors.New("Recipient address must not contain line breaks")
+		}
+		addr, err := mail.ParseAddress(raw)
+		if err != nil {
+			addr = nil
+		}
+		recipients = append(recipients, recipient{addr: addr, raw: raw})
+	}
+	return recipients, nil
+}
+
+func formatAddress(addr *mail.Address) string {
+	if addr.Name == "" {
+		return addrSpec(addr)
+	}
+	return addr.String()
+}
+
+func addrSpec(addr *mail.Address) string {
+	bare := *addr
+	bare.Name = ""
+	return strings.TrimSuffix(strings.TrimPrefix(bare.String(), "<"), ">")
+}
+
+func hasLineBreak(s string) bool {
+	return strings.ContainsAny(s, "\r\n")
 }

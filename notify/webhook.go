@@ -126,13 +126,20 @@ func (c webhookChannel) Send(ctx context.Context, cfg map[string]any, m Message)
 
 	headers := cfgMap(cfg, "headers")
 	if ct := cfgString(cfg, "content_type"); ct != "" {
-		// 允许覆盖，但放在 headers 之后应用，保证显式配置优先。
-		if headers == nil {
-			headers = map[string]string{}
+		// Remove any case-insensitive Content-Type entry from headers first so
+		// map iteration order in doRequest cannot let e.g. "content-type"
+		// overwrite the explicit content_type setting.
+		normalized := make(map[string]string, len(headers)+1)
+		for k, v := range headers {
+			if strings.EqualFold(k, "Content-Type") {
+				continue
+			}
+			normalized[k] = v
 		}
-		headers["Content-Type"] = ct
+		normalized["Content-Type"] = ct
+		headers = normalized
 	}
-	if _, err := doJSON(ctx, method, cfgString(cfg, "url"), headers, payload); err != nil {
+	if _, err := doRequest(ctx, sameOriginClient, method, cfgString(cfg, "url"), headers, payload, true); err != nil {
 		return 0, err
 	}
 	// 通用 Webhook 不截断正文（接收端是用户自己的服务，体积由 body_template 决定），

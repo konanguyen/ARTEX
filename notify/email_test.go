@@ -5,6 +5,7 @@ import (
 	"context"
 
 	"net"
+	"net/mail"
 	"strings"
 	"sync"
 	"testing"
@@ -333,4 +334,55 @@ func TestFilterValidateIsWriteTimeOnly(t *testing.T) {
 	}
 	// 且该渠道仍能对事件做出判定（不 panic、不阻塞）。
 	_ = Match(f, Snapshot{Kind: EventFindingCreated, Severity: "critical"})
+}
+
+func TestEmailEncodesNonASCIIDisplayNames(t *testing.T) {
+	const (
+		from = "安全告警 <artex@corp.example>"
+		to   = "运维 <ops@example.com>"
+	)
+	raw, err := buildEmailMessage(from, []string{to}, singleMsg())
+	if err != nil {
+		t.Fatalf("buildEmailMessage: %v", err)
+	}
+	msg, err := mail.ReadMessage(strings.NewReader(raw))
+	if err != nil {
+		t.Fatalf("message does not parse: %v\n%s", err, raw)
+	}
+	for _, want := range []struct {
+		header string
+		name   string
+		addr   string
+	}{
+		{"From", "安全告警", "artex@corp.example"},
+		{"To", "运维", "ops@example.com"},
+	} {
+		value := msg.Header.Get(want.header)
+		if strings.Contains(value, want.name) {
+			t.Errorf("%s header contains raw non-ASCII display name: %q", want.header, value)
+		}
+		if !strings.Contains(value, "=?utf-8?") {
+			t.Errorf("%s header is not RFC 2047 encoded: %q", want.header, value)
+		}
+		parsed, err := mail.ParseAddress(value)
+		if err != nil {
+			t.Errorf("%s header does not parse: %v (%q)", want.header, err, value)
+			continue
+		}
+		if parsed.Name != want.name || parsed.Address != want.addr {
+			t.Errorf("%s parsed to %q <%s>, want %q <%s>", want.header, parsed.Name, parsed.Address, want.name, want.addr)
+		}
+	}
+
+	rawASCII, err := buildEmailMessage("Alert Bot <artex@example.com>", []string{"ops@example.com"}, singleMsg())
+	if err != nil {
+		t.Fatalf("buildEmailMessage: %v", err)
+	}
+	msgASCII, err := mail.ReadMessage(strings.NewReader(rawASCII))
+	if err != nil {
+		t.Fatalf("message does not parse: %v\n%s", err, rawASCII)
+	}
+	if got, want := msgASCII.Header.Get("From"), `"Alert Bot" <artex@example.com>`; got != want {
+		t.Errorf("From header = %q, want %q", got, want)
+	}
 }
