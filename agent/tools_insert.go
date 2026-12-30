@@ -676,7 +676,7 @@ func (t *ToolSet) WorkerTools() []actool.CoreTool {
 		// Wire compilers, persistent Python execution, and deterministic probe tools.
 		t.rawHTTPTool(), t.raceHTTPTool(), t.pyExec(),
 		t.verifySQLiTool(), t.verifyTimingTool(), t.batchProbeTool(), t.probeBodyContractTool(),
-		t.knowledgeLookup(), t.cveLookup(), t.oobProbe(),
+		t.knowledgeLookup(), t.cveLookup(), t.oobProbe(), t.oobCheck(),
 		t.ghidraStatus(), t.ghidraAnalyze(), t.ghidraJob(), t.ghidraFunctions(),
 		t.ghidraDecompile(), t.ghidraStrings(), t.ghidraAttackSurface(),
 		t.ghidraSummary(), t.ghidraImports(), t.ghidraXrefs(), t.ghidraJobs(), t.ghidraCancel(),

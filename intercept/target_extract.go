@@ -44,7 +44,7 @@ var noTargetTools = toolSet(
 	// recorded traffic
 	"traffic_search", "traffic_get", "traffic_blob", "diff_identity",
 	// knowledge & opt-in OOB token allocation
-	"knowledge_lookup", "cve_lookup", "oob_probe",
+	"knowledge_lookup", "cve_lookup", "oob_probe", "oob_check",
 	// Ghidra headless REST tools
 	"ghidra_status", "ghidra_analyze", "ghidra_job", "ghidra_functions",
 	"ghidra_decompile", "ghidra_strings", "ghidra_attack_surface",
