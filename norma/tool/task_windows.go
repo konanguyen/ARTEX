@@ -24,3 +24,6 @@ func setDetached(cmd *exec.Cmd) {
 func treeKill(p *os.Process) {
 	_ = exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(p.Pid)).Run()
 }
+
+// taskRSSWatchdog is a no-op on Windows; process-tree RSS polling is Unix-only.
+func (m *Manager) taskRSSWatchdog(*Task, chan struct{}) {}

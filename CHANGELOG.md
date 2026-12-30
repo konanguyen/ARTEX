@@ -43,6 +43,7 @@ Important changes to this project are recorded in this file, following
 
 ### Fixed
 
+- **Windows `norma/tool` build stub (`norma/tool/task_windows.go`)**: added a no-op `taskRSSWatchdog` stub matching `task_unix.go` so Windows cross-builds in `release.yml` compile cleanly.
 - **Docker `sqlmap` wrapper under `PYTHONSAFEPATH=1` (`Dockerfile`)**: replaced the `/usr/local/bin/sqlmap` symlink with a `runpy.run_path` wrapper so `sqlmap` can resolve `/opt/sqlmap` imports without disabling `PYTHONSAFEPATH=1`.
 - **Archived tasks in findings filter, notification ID validation, and default-port asset dedup (`db/findings.go`, `notify/filter.go`, `db/assets.go`)**: `FindingStats` now includes archived tasks that have findings (`#1674`); `notify.Filter.Validate` rejects non-positive `task_ids`/`asset_ids`; `normalizeURL` and `UpsertHTTPService`/`UpsertEndpoint` deduplicate explicit default ports (`:80`/`:443`) with bare origins (`#2036`) (from `baarai/artex`).
 - **Remote MCP `Host` header & seeded target URL punctuation (`mcphttp/client.go`, `server/server.go`)**: sets `req.Host` when a remote MCP server configures a custom `Host` header, and trims trailing prose punctuation from seeded target URLs in `parseTarget` (from `failsafe-security/artex` #28, `fd6376c`).
