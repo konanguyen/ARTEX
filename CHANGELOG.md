@@ -43,6 +43,7 @@ Important changes to this project are recorded in this file, following
 
 ### Fixed
 
+- **Docker `sqlmap` wrapper under `PYTHONSAFEPATH=1` (`Dockerfile`)**: replaced the `/usr/local/bin/sqlmap` symlink with a `runpy.run_path` wrapper so `sqlmap` can resolve `/opt/sqlmap` imports without disabling `PYTHONSAFEPATH=1`.
 - **Archived tasks in findings filter, notification ID validation, and default-port asset dedup (`db/findings.go`, `notify/filter.go`, `db/assets.go`)**: `FindingStats` now includes archived tasks that have findings (`#1674`); `notify.Filter.Validate` rejects non-positive `task_ids`/`asset_ids`; `normalizeURL` and `UpsertHTTPService`/`UpsertEndpoint` deduplicate explicit default ports (`:80`/`:443`) with bare origins (`#2036`) (from `baarai/artex`).
 - **Remote MCP `Host` header & seeded target URL punctuation (`mcphttp/client.go`, `server/server.go`)**: sets `req.Host` when a remote MCP server configures a custom `Host` header, and trims trailing prose punctuation from seeded target URLs in `parseTarget` (from `failsafe-security/artex` #28, `fd6376c`).
 - **Task template deleted-category 400 & custom HTTP tool URL credential refusal (`db/task_templates.go`, `server/customtool.go`)**: saving or updating a task template with a deleted `category_id` now returns 400 (`task category not found or invalid`) instead of 500; custom HTTP tools reject embedded `user:pass@host` URL credentials at save time and point to `headers` (from `baarai/artex`).

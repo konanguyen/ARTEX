@@ -137,7 +137,11 @@ COPY --from=tools /out/ /usr/local/bin/
 COPY --from=tools /opt/sqlmap /opt/sqlmap
 COPY --from=tools /opt/subdive /opt/subdive
 RUN set -eux; \
-    ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap; \
+    printf '%s\n' \
+      '#!/bin/sh' \
+      'exec python3 -c "import runpy, sys; sys.path.insert(0, '\''/opt/sqlmap'\''); sys.argv[0] = '\''/opt/sqlmap/sqlmap.py'\''; runpy.run_path('\''/opt/sqlmap/sqlmap.py'\'', run_name='\''__main__'\'')" "$@"' \
+      > /usr/local/bin/sqlmap; \
+    chmod 0755 /usr/local/bin/sqlmap; \
     nuclei -version >/dev/null; httpx -version; subfinder -version; katana -version; \
     ffuf -V >/dev/null; dalfox --version >/dev/null; sqlmap --version >/dev/null; \
     subdive --version >/dev/null
