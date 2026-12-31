@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-31
+
+### Added
+
+- **`konanguyen/subdive` & `subdive-recon` skill (`Dockerfile`, `skills/subdive-recon/SKILL.md`)**: bundled the `konanguyen/subdive` `v1.0.0` binary and SHA256-verified SecLists wordlist in the container image along with the `subdive-recon` skill.
+
+### Changed
+
+- **Default LLM connect retry attempts (`server/llmretry.go`, `web/`)**: increased the default `ConnectAttempts` when unset (`0`) from `3` to `10` for transient pre-stream failures and updated the Web UI Retry default indicator to `10`.
+- **Repository & release configuration (`AGENTS.md`, `.github/workflows/release.yml`)**: added `AGENTS.md` and pointed binary container targets to `ghcr.io/konanguyen/artex-*`.
+
 ## [0.7.3] - 2026-12-30
 
 ### Added
