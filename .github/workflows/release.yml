@@ -39,7 +39,7 @@ jobs:
                 exit 1
                 ;;
             esac
-          done < <(grep -E '^[[:space:]]*[^#]*ghcr\.io/baarai/artex' docker-compose.ghcr.yml || true)
+          done < <(grep -E '^[[:space:]]*[^#]*ghcr\.io/konanguyen/artex' docker-compose.ghcr.yml || true)
           echo "Verified docker-compose.ghcr.yml pins ${want}"
 
   # ① Frontend static export (once), reused by the cross-compiled platform builds
