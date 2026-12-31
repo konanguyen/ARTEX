@@ -138,3 +138,26 @@ func TestSkillPlaywrightInstallsMatchDockerfilePins(t *testing.T) {
 		t.Fatal("no Playwright install found in skills/; the playwright-cli skill should name its pinned version")
 	}
 }
+
+// The image installs only Chromium, and playwright-cli opens Google Chrome unless
+// it is told otherwise, so the skill must name the browser.
+func TestPlaywrightCLISkillOpensTheInstalledBrowser(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile(filepath.Join("..", "skills", "playwright-cli", "SKILL.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, quickStart, ok := strings.Cut(string(raw), "## Quick start")
+	if !ok {
+		t.Fatal("no Quick start section in the playwright-cli skill")
+	}
+	for line := range strings.Lines(quickStart) {
+		if strings.HasPrefix(line, "playwright-cli open") {
+			if !strings.Contains(line, "--browser=chromium") {
+				t.Fatalf("the first open command of the skill is %q, want --browser=chromium", strings.TrimSpace(line))
+			}
+			return
+		}
+	}
+	t.Fatal("no open command in the playwright-cli skill")
+}
