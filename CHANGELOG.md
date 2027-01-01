@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Unread findings badge on task tabs (`failsafe-security/artex` `#44`, `#45`)**: track unseen task findings per task in local storage and show an unread counter badge on the task detail Findings tab.
+- **SearXNG web search tool (`failsafe-security/artex` `#43`)**: added the `web_search` tool backed by a user-configured SearXNG instance (`SearxngURL` setting, SSRF guard, worker tool wiring, Settings UI, and `docs/searxng.md`).
+- **ChatGPT subscription OAuth provider (`AntiFox-AI/antifox` `#20`)**: added `openai-codex` format with PKCE "Sign in with ChatGPT" flow (`openaiauth/`), `codexTransport` + stream-accumulated `Complete` (`agent/openai_codex.go`), encrypted token refresh persistence (`db/config.go`), server OAuth endpoints (`server/codex_auth.go`), `ChatGPTSignIn` UI, and localization across all 9 UI locales.
+
 ## [0.7.6] - 2027-01-02
 
 ### Added
