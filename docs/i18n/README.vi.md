@@ -24,13 +24,35 @@ gắn chặt với asset và HTTP traffic đã ghi nhận để chứng minh.
 
 ---
 
-> **Được duy trì tại [konanguyen/ARTEX](https://github.com/konanguyen/ARTEX)** trên nền tảng lõi
-> ARTEX hiện đại (Docker/Kubernetes sandbox cô lập, Linux Landlock, các bộ xác minh Go tất định,
-> proof bundle có thể replay, phiên trình duyệt trực tiếp, Stateful Twin, cùng phân tích offline cho
-> AD, cloud, mã nguồn, binary và Android), mở rộng thêm `subdive` subdomain recon tích hợp sẵn,
-> provider `claude-oauth` qua Agent SDK sidecar, opt-in raw egress cho quét UDP/raw, xem trước khi
-> khôi phục archive ở chế độ chỉ đọc, xuất approval riêng tư, tóm tắt trạng thái task và tăng cường
-> bảo mật MCP/TLS.
+> **Được duy trì bởi [konanguyen](https://github.com/konanguyen) trên nền tảng [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX)**
+> (do [BaaRai](https://github.com/BaaRai) và hơn 275 cộng tác viên dẫn dắt và phát triển với hơn
+> 3.400 commit kể từ `v0.3.15`; trân trọng cảm ơn [Autumn-27](https://github.com/Autumn-27) cho
+> nền tảng `v0.3.15` ban đầu). Bản phát hành này giữ nguyên lõi ARTEX hiện đại — Docker/Kubernetes
+> sandbox cô lập, Linux Landlock, các bộ xác minh Go tất định, proof bundle có thể replay, phiên
+> trình duyệt trực tiếp, Stateful Twin, cùng phân tích offline AD, cloud, mã nguồn, binary và Android
+> — đồng thời mở rộng thêm các tính năng recon, xác thực, chẩn đoán và tăng cường bảo mật riêng.
+
+## Điểm khác biệt của `konanguyen/ARTEX`
+
+- **Tích hợp sẵn `subdive` subdomain recon**: đóng gói sẵn binary `konanguyen/subdive`, wordlist
+  SecLists đã xác minh SHA256 và skill `subdive-recon` ngay trong worker image.
+- **Provider sidecar `claude-oauth`**: hỗ trợ xác thực thuê bao Claude qua `sidecar/claude-bridge`
+  (Claude Agent SDK), kèm cơ chế chờ quota theo token, bảng theo dõi usage trên dashboard và cấu
+  hình trên giao diện LLM profile (từ `cos7/ARTEX-claude-bughunter`).
+- **Opt-in raw egress & an toàn workdir**: hỗ trợ opt-in raw egress cho worker quét UDP/raw và
+  tạo workdir thực thi trước khi `chdir` (từ `extimsu/ARTEX`).
+- **Xem trước archive, xuất dữ liệu riêng tư & chẩn đoán LLM**: bổ sung xem trước khôi phục
+  archive ở chế độ chỉ đọc (`GET /api/task-archives/{id}/preview`), xuất approval CSV/JSON dạng
+  tóm tắt bảo vệ quyền riêng tư hoặc đầy đủ (`GET /api/intercept/export`), snapshot JSON trạng
+  thái task và bảng chẩn đoán timeout/gián đoạn request LLM trong bộ nhớ tại `PoolSheet` (từ
+  `cskwork/scopeweaver`).
+- **Tăng cường bảo mật & vận hành**: bật xác thực chứng chỉ TLS mặc định trong `api-recon`, bảo vệ
+  MCP package-runner và giới hạn env map, ẩn nút **Allow** trên ChatBridge khi input chứa ký tự
+  bidi/điều khiển ẩn, kèm `scripts/restore.sh` và `scripts/task-containers.sh` (từ
+  `mkilijanek/ARTEX`).
+- **Độ ổn định, bản địa hóa & phân phối**: tăng số lần retry kết nối LLM mặc định từ `3` lên `10`,
+  bổ sung đầy đủ giao diện tiếng Việt (`web/src/i18n/locales/vi.json`) + tài liệu
+  `docs/i18n/*.vi.md`, và publish image dựng sẵn tại `ghcr.io/konanguyen/artex-*`.
 
 ## ARTEX làm được gì
 

@@ -24,13 +24,34 @@ assets and captured HTTP traffic that prove it.
 
 ---
 
-> **Maintained at [konanguyen/ARTEX](https://github.com/konanguyen/ARTEX)** on top of the modern
-> ARTEX core (isolated Docker/Kubernetes sandboxes, Linux Landlock, deterministic Go verifiers,
-> replayable proof bundles, live browser sessions, Stateful Twin, and offline AD, cloud, source,
-> binary, and Android analysis), extended with bundled `subdive` subdomain recon, a
-> `claude-oauth` Agent SDK sidecar provider, opt-in raw egress for UDP/raw scans, read-only
-> archive restore previews, privacy-safe approval exports, task status summaries, and MCP/TLS
-> hardening.
+> **Maintained by [konanguyen](https://github.com/konanguyen) on top of [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX)**
+> (led and developed by [BaaRai](https://github.com/BaaRai) and 275+ contributors, 3,400+ commits
+> since `v0.3.15`; thanks to [Autumn-27](https://github.com/Autumn-27) for the original `v0.3.15`
+> foundation). It retains the modern ARTEX core — isolated Docker/Kubernetes sandboxes, Linux
+> Landlock, deterministic Go verifiers, replayable proof bundles, live browser sessions, Stateful
+> Twin, and offline AD, cloud, source, binary, and Android analysis — and extends it with custom
+> recon, authentication, diagnostics, and security hardening.
+
+## What's different in `konanguyen/ARTEX`
+
+- **Bundled `subdive` subdomain recon**: ships the `konanguyen/subdive` binary, SHA256-verified
+  SecLists wordlist, and `subdive-recon` skill directly in the worker image.
+- **`claude-oauth` provider sidecar**: supports Claude subscription auth via `sidecar/claude-bridge`
+  (Claude Agent SDK), with per-token quota waits, dashboard usage tracking, and LLM profile UI
+  controls (from `cos7/ARTEX-claude-bughunter`).
+- **Opt-in raw egress & workdir safety**: allows opt-in raw egress for UDP/raw worker scans and
+  creates worker exec workdirs safely before `chdir` (from `extimsu/ARTEX`).
+- **Archive preview, private exports & LLM diagnostics**: adds read-only archive restore preview
+  (`GET /api/task-archives/{id}/preview`), privacy-safe summary and full CSV/JSON approval exports
+  (`GET /api/intercept/export`), task status summary JSON snapshots, and in-memory LLM request
+  timeout/interruption diagnostics (`PoolSheet`) (from `cskwork/scopeweaver`).
+- **Extra security & ops hardening**: enforces TLS certificate verification by default in
+  `api-recon`, guards MCP package runners & env limits, withholds `Allow` on ChatBridge approvals
+  containing bidi/control formatting, and adds `scripts/restore.sh` & `scripts/task-containers.sh`
+  (from `mkilijanek/ARTEX`).
+- **Reliability, localization & distribution**: raises default LLM connect retries from `3` to `10`,
+  adds full Vietnamese Web UI (`web/src/i18n/locales/vi.json`) + `docs/i18n/*.vi.md` guides, and
+  publishes prebuilt images at `ghcr.io/konanguyen/artex-*`.
 
 ## What ARTEX does
 
