@@ -155,10 +155,10 @@ Fetch the entry HTML and **create `OUTDIR`** (do not modify the skill's `scripts
 - **MPA**: SSR + `<form>`, no endpoint bundle → after gate A:
 
 ```bash
-python3 recon/spider_mpa.py <BASE_URL> <OUTDIR> [--cookie "session=..."] [--max 300] [--depth 5] [--exclude "logout|delete|destroy"]
+python3 recon/spider_mpa.py <BASE_URL> <OUTDIR> [--cookie "session=..."] [--max 300] [--depth 5] [--exclude "logout|delete|destroy"] [--cafile lab-ca.pem]
 ```
 
-Produces `forms.txt`, `links.txt`, `api_inline.txt`. For an SPA, if forms ≈ 0 → switch to Phase 1.
+Produces `forms.txt`, `links.txt`, `api_inline.txt`. TLS certificates and host names are always verified, so the `--cookie` session only goes over a verified connection. For a lab target with its own CA or a self-signed certificate, pass that certificate with `--cafile` (the host name must still match it). For an SPA, if forms ≈ 0 → switch to Phase 1.
 
 ---
 
@@ -167,7 +167,7 @@ Produces `forms.txt`, `links.txt`, `api_inline.txt`. For an SPA, if forms ≈ 0 
 Follow [Scripts and gates](#scripts-and-gates) · [Tooling and output constraints](#tooling-and-output-constraints).
 
 ```bash
-python3 recon/harvest_static.py <BASE_URL> <OUTDIR>
+python3 recon/harvest_static.py <BASE_URL> <OUTDIR> [--cafile lab-ca.pem]
 ```
 
 harvest: parse HTML scripts → webpack/Vite manifest → download all lazy chunks → produce `js/`, `api_static.txt`, `routes.txt`, `chunkmap.txt`.

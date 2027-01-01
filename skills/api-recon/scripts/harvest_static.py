@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-harvest_static.py <BASE_URL> <OUTDIR>
+harvest_static.py <BASE_URL> <OUTDIR> [--cafile lab-ca.pem]
 
 Reference template — not a turnkey product. Adjust for the target site before running; common changes:
   - extract_endpoints regex (endpoint dialect)
@@ -14,12 +14,21 @@ Static SPA bundle harvester. Framework-agnostic; tuned for webpack + Vite.
      micro-frontend runtimes, each with its own publicPath.
   3. Extract API endpoints and route paths from all downloaded JS.
 
-Stdlib only. TLS verification is disabled (recon against self-signed/internal hosts).
+Stdlib only. TLS certificates and host names are always verified (system store; SSL_CERT_FILE names another
+bundle). A lab CA or self-signed certificate is trusted with --cafile. There is no way to turn verification off.
 """
 import sys, os, re, ssl, json, hashlib, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
-CTX = ssl.create_default_context(); CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
+
+def tls_context(cafile=None):
+    """Always-verifying context; cafile adds a lab CA / self-signed certificate to the system store."""
+    ctx = ssl.create_default_context()
+    if cafile:
+        ctx.load_verify_locations(cafile=cafile)
+    return ctx
+
+CTX = tls_context()
 UA = "Mozilla/5.0 (spa-api-recon)"
 
 def fetch(url, binary=False):
@@ -29,6 +38,10 @@ def fetch(url, binary=False):
             data = r.read()
             return (data if binary else data.decode("utf-8", "ignore")), r.status
     except Exception as e:
+        reason = getattr(e, "reason", None)
+        if isinstance(reason, ssl.SSLCertVerificationError):
+            print(f"[!] TLS certificate of {url} not verified ({reason.verify_message}); for a lab CA or self-signed "
+                  "certificate pass it with --cafile", file=sys.stderr)
         code = getattr(e, "code", 0)
         return "", code
 
@@ -142,9 +155,22 @@ def extract_routes(js_text):
 
 # ---- main -------------------------------------------------------------------
 def main():
-    if len(sys.argv) < 3:
-        print("usage: harvest_static.py <BASE_URL> <OUTDIR>"); sys.exit(1)
-    base, outdir = sys.argv[1], sys.argv[2]
+    global CTX
+    args = sys.argv[1:]
+    cafile = None
+    if "--cafile" in args:
+        i = args.index("--cafile")
+        if i + 1 >= len(args):
+            print("usage: --cafile needs a PEM file"); sys.exit(2)
+        cafile = args[i + 1]; del args[i:i + 2]
+    if len(args) < 2:
+        print("usage: harvest_static.py <BASE_URL> <OUTDIR> [--cafile lab-ca.pem]"); sys.exit(1)
+    if cafile:
+        try:
+            CTX = tls_context(cafile)
+        except (OSError, ssl.SSLError) as e:
+            print(f"--cafile {cafile}: cannot load certificates ({e})", file=sys.stderr); sys.exit(2)
+    base, outdir = args[0], args[1]
     if not base.startswith("http"): base = "https://" + base
     jsdir = os.path.join(outdir, "js"); os.makedirs(jsdir, exist_ok=True)
 
