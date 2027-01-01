@@ -4,14 +4,24 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.7.6] - 2027-01-02
+
 ### Added
 
+- **Approval keyword search (`BaaRai/ARTEX` `#2778`)**: added server- and UI-level keyword filtering across approval records and pending requests.
+- **Task session worker status filter (`BaaRai/ARTEX` `#2779`)**: added status filtering and live count reconciliation for the task session list.
+- **`ntfy` notification channel (`BaaRai/ARTEX` `#2762`, `#2763`)**: added `ntfy` outbound notifications with task progress pushes, SSRF validation, settings form, and localization across all 9 UI locales.
+- **Fixed Next.js build ID (`BaaRai/ARTEX` `#2758`)**: added optional `NEXT_BUILD_ID` support for reproducible static builds.
 - **Sandbox raw egress & workdir safety (`extimsu/ARTEX`)**: added opt-in raw egress for UDP/raw worker scans (`#7`) and ensured worker exec workdirs are created before `chdir` (`#6`).
 - **Operational scripts (`mkilijanek/ARTEX`)**: added `scripts/restore.sh` and `scripts/task-containers.sh` for backup restoration and task container inspection.
 - **Archive restore preview, private approval exports & task status summary (`cskwork/scopeweaver`)**: added read-only `GET /api/task-archives/{id}/preview` with restore preview dialog, privacy-safe summary / full CSV & JSON approval exports (`GET /api/intercept/export`), and task status summary snapshot with JSON export.
 - **`claude-oauth` LLM provider (`cos7/ARTEX-claude-bughunter`)**: added `claude-oauth` format via the `sidecar/claude-bridge` Claude Agent SDK Node sidecar, subscription quota waits, dashboard usage panel, and LLM profile UI support.
 - **LLM request timeout & interruption diagnostics (`cskwork/scopeweaver`)**: added bounded in-memory timeout/cancellation history (`llmpool/diagnostics.go`), `/api/llm/pool` timeout metadata, and the `PoolSheet` request-diagnostics panel.
-- **Vietnamese documentation (`docs/i18n/*.vi.md`)**: added Vietnamese translations for `README`, `INSTALL`, `CONTRIBUTING`, and `SECURITY`.
+- **Vietnamese documentation (`docs/i18n/*.vi.md`)**: added Vietnamese translations for `README`, `INSTALL`, `CONTRIBUTING`, and `SECURITY`, and synchronized all localized docs to `konanguyen/ARTEX`.
+
+### Fixed
+
+- **Upstream stability & traffic fixes (`BaaRai/ARTEX` `#2759`, `#2767`, `#2770`, `#2775`, `#2782`, `#2786`, `#2790`)**: matched `playwright-cli` to the installed browser, retried sandbox container create across repeated name reclaim, kept the recording proxy reachable under loopback block rules, redacted URL userinfo in `RecordExternal`, skipped excluded LLM profiles in worker rotation, dechunked and read all `Content-Encoding` lines in object flow/AI surface, and waited out transient `402` errors caused by in-flight requests.
 
 ### Security
 
