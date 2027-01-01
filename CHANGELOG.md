@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.7.5] - 2027-01-01
+
+### Added
+
+- **Upstream `baarai/artex` sync (`020c62d3`)**: merged 210 upstream commits adding `param_mine` hidden parameter discovery (`#2704`), 403/ACL bypass variants in `waf_differential` (`#2703`), opt-in scout profile & session refresh in `RawHTTP` (`#2699`), OAuth/OIDC probes (`#2689`), built-in objective templates (`#2086`, `#2104`), MCP PoC bundle tools (`#2688`), account device session listing/revocation (`#2653`), model telemetry TTFT & prompt-budget warnings (`#2654`, `#2078`), and TanStack Query migrations for function pages (`#1472`), while preserving all `konanguyen/ARTEX` customizations.
+
+### Fixed
+
+- **Stability & accuracy fixes (`baarai/artex` `020c62d3`)**: includes target-gate false-block fixes (`#2715`), read-only `waf_differential` intent classification (`#2730`), immutable conversation session keys (`#2731`), planner delta-gate optimizations (`#2698`), `state_twin` envelope/decode fixes (`#2735`, `#2736`), and ARM64 `bbot` Chrome skip (`#2560`).
+
 ## [0.7.4] - 2026-12-31
 
 ### Added
