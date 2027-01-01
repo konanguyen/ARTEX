@@ -54,8 +54,9 @@ const rateLimitTripAfter = 10
 // (saving an unrelated profile, toggling a setting) never clears what we've learned
 // about which backends are broken.
 type Registry struct {
-	mu sync.Mutex
-	m  map[int64]*State
+	mu     sync.Mutex
+	m      map[int64]*State
+	recent []Interruption // Memory only. Never persisted with circuit breaker state.
 
 	// persist / forget mirror state to the DB so a cooling-off window survives a
 	// restart. Both may be nil (no DB). Both run while r.mu is held, so a later

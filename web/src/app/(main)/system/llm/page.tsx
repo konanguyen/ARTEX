@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 import { ReadErrorNotice } from "@/components/read-error-notice";
+import { RequestDiagnostics } from "./request-diagnostics";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -353,6 +354,7 @@ function PoolSheet({
                     {t("No profiles yet")}
                   </div>
                 )}
+                <RequestDiagnostics timeouts={pool?.timeouts} onRefresh={onReload} />
               </div>
 
               <div className="rounded-lg border border-dashed p-3 text-muted-foreground text-xs leading-relaxed">

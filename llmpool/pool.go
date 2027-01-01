@@ -133,21 +133,27 @@ func (p *Pool) Stream(ctx context.Context, req llm.CompletionRequest) iter.Seq2[
 	order := p.order(req)
 	return func(yield func(llm.StreamEvent, error) bool) {
 		var lastErr error
+		attemptCtx := context.WithValue(ctx, poolAttempt{}, true)
 		for i, m := range order {
 			rateLimitRetries := 0
 			for {
+				start := time.Now()
 				emitted := false
 				var held []llm.StreamEvent // message_start events not yet passed on
 				var failed error
 				var refusedReason string // failover-eligible refusal still being drained
 				var refusalSeen bool     // a refusal stop reason arrived on this attempt
-				for ev, err := range m.Prov.Stream(ctx, req) {
+				for ev, err := range m.Prov.Stream(attemptCtx, req) {
 					if refusedReason != "" {
 						// Drain the refused turn so the per-profile recorder still sees
 						// message_stop and records the attempt before the chain moves on.
 						continue
 					}
-					if err != nil && !emitted && tryNext(ctx, lastErr, err) {
+					retry := err != nil && !emitted && tryNext(ctx, lastErr, err)
+					if err != nil {
+						p.health.observe(ctx, m.ID, start, err, retry && i+1 < len(order))
+					}
+					if retry {
 						failed = err
 						break // safe window: nothing reached the caller yet
 					}
@@ -241,22 +247,24 @@ func (p *Pool) Complete(ctx context.Context, req llm.CompletionRequest) (llm.Mes
 	order := p.order(req)
 	var total llm.Usage
 	var lastErr error
+	attemptCtx := context.WithValue(ctx, poolAttempt{}, true)
 	for i, m := range order {
 		rateLimitRetries := 0
 		for {
+			start := time.Now()
 			// Each member starts from the caller's original request: a between_tools
 			// compatibility correction is retried on the same member only and must
 			// not leak to the next member on failover.
 			memberReq := req
 			compatTried := false
-			msg, sr, usage, err := m.Prov.Complete(ctx, memberReq)
+			msg, sr, usage, err := m.Prov.Complete(attemptCtx, memberReq)
 			total.Add(usage)
 			if err != nil && ctx.Err() == nil && memberReq.Thinking != "between_tools" &&
 				!llmpolicy.IsThinkingCompatibilityRetried(err) && llmpolicy.IsThinkingBetweenToolsError(err) {
 				compatTried = true
 				compatReq := memberReq
 				compatReq.Thinking = "between_tools"
-				msg, sr, usage, err = m.Prov.Complete(ctx, compatReq)
+				msg, sr, usage, err = m.Prov.Complete(attemptCtx, compatReq)
 				total.Add(usage)
 			}
 			if err != nil && (compatTried || memberReq.Thinking == "between_tools") && llmpolicy.IsThinkingBetweenToolsError(err) {
@@ -283,12 +291,14 @@ func (p *Pool) Complete(ctx context.Context, req llm.CompletionRequest) (llm.Mes
 				return msg, sr, total, nil
 			}
 			if !tryNext(ctx, lastErr, err) {
+				p.health.observe(ctx, m.ID, start, err, false)
 				// Non-failover error (e.g. ctx cancel, deterministic 4xx): surface as-is
 				// without tripping health. RecordCall clears state on provider 4xx
 				// responses while leaving breaker state untouched on ctx cancellation.
 				p.health.RecordCall(ctx, m.ID, false, false, err)
 				return llm.Message{}, "", total, err
 			}
+			p.health.observe(ctx, m.ID, start, err, i+1 < len(order))
 			if len(order) == 1 && rateLimitRetries < singleMemberRateLimitRetries &&
 				isRateLimitFailure(err) && !isContextErr(ctx, err) && !p.health.IsOpen(m.ID) {
 				rateLimitRetries++
@@ -537,6 +547,19 @@ func logReason(err error) string {
 
 // trimErr shortens an error for logs/UI — provider bodies can be long.
 func trimErr(err error) string {
+	// Transport errors can be wrapped with URLs and arbitrary response text.
+	if errors.Is(err, ErrHeaderTimeout) || strings.Contains(err.Error(), ErrHeaderTimeout.Error()) {
+		return ErrHeaderTimeout.Error()
+	}
+	if errors.Is(err, ErrIdleTimeout) || strings.Contains(err.Error(), ErrIdleTimeout.Error()) {
+		return ErrIdleTimeout.Error()
+	}
+	if errors.Is(err, context.Canceled) {
+		return context.Canceled.Error()
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return context.DeadlineExceeded.Error()
+	}
 	s := strings.TrimSpace(strings.ReplaceAll(err.Error(), "\n", " "))
 	if len(s) > 300 {
 		cut := 300

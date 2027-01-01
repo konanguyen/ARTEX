@@ -3239,5 +3239,18 @@
   "Weekly limit": "Wöchentliches Limit",
   "Weekly limit with extra usage": "Wöchentliches Limit mit zusätzlicher Nutzung",
   "Work stopped at a clean point and resumes on its own at {time}; no other LLM profile is used. Saving resumes it now: if the subscription is still at its limit, the task waits again.": "Die Arbeit wurde an einer sauberen Stelle angehalten und wird um {time} von selbst fortgesetzt; es wird kein anderes LLM-Profil verwendet. Speichern setzt sie sofort fort: Ist das Abonnement noch am Limit, wartet die Aufgabe erneut.",
-  "{pct}% used": "{pct} % genutzt"
+  "{pct}% used": "{pct} % genutzt",
+  "Response header timeout": "Antwortheader-Zeitüberschreitung",
+  "Stream idle timeout": "Stream-Leerlauf-Zeitüberschreitung",
+  "Cancelled": "Abgebrochen",
+  "Deadline exceeded": "Frist überschritten",
+  "{seconds}s": "{seconds} s",
+  "Request timing & interruptions": "Anfrage-Timing & Unterbrechungen",
+  "Wait for response headers": "Auf Antwortheader warten",
+  "Stream idle limit": "Stream-Leerlauflimit",
+  "Recent in-memory timeouts and cancellations (no prompts, endpoints, or error bodies are stored).": "Aktuelle speicherinterne Zeitüberschreitungen und Abbrüche (es werden keine Prompts, Endpunkte oder Fehlertexte gespeichert).",
+  "No recent interruptions recorded.": "Keine aktuellen Unterbrechungen erfasst.",
+  "Backup attempted": "Backup versucht",
+  "No backup attempted": "Kein Backup versucht",
+  "Failed to load pool status.": "Pool-Status konnte nicht geladen werden."
 }

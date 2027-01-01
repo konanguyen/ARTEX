@@ -3239,5 +3239,18 @@
   "Work stopped at a clean point and resumes on its own at {time}; no other LLM profile is used. Saving resumes it now: if the subscription is still at its limit, the task waits again.": "Le travail s'est arrêté à un point propre et reprendra de lui-même le {time} ; aucun autre profil LLM n'est utilisé. Enregistrer le relance maintenant : si l'abonnement est toujours à sa limite, la tâche attend de nouveau.",
   "No token saved: this profile cannot be called until a CLAUDE_CODE_OAUTH_TOKEN is saved.": "Aucun jeton enregistré : ce profil ne peut pas être appelé tant qu'aucun CLAUDE_CODE_OAUTH_TOKEN n'est enregistré.",
   "No token configured": "Aucun jeton configuré",
-  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Exécutez <b>claude setup-token</b> sur une machine dotée d'un navigateur et collez le jeton ici ; il est stocké chiffré comme une clé d'API. Aucune clé d'API ni URL de base n'est utilisée."
+  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Exécutez <b>claude setup-token</b> sur une machine dotée d'un navigateur et collez le jeton ici ; il est stocké chiffré comme une clé d'API. Aucune clé d'API ni URL de base n'est utilisée.",
+  "Response header timeout": "Délai d'attente des en-têtes de réponse",
+  "Stream idle timeout": "Délai d'inactivité du flux",
+  "Cancelled": "Annulé",
+  "Deadline exceeded": "Délai dépassé",
+  "{seconds}s": "{seconds} s",
+  "Request timing & interruptions": "Délais des requêtes et interruptions",
+  "Wait for response headers": "Attente des en-têtes de réponse",
+  "Stream idle limit": "Limite d'inactivité du flux",
+  "Recent in-memory timeouts and cancellations (no prompts, endpoints, or error bodies are stored).": "Délais dépassés et annulations récentes en mémoire (aucun prompt, endpoint ou corps d'erreur n'est enregistré).",
+  "No recent interruptions recorded.": "Aucune interruption récente enregistrée.",
+  "Backup attempted": "Secours tenté",
+  "No backup attempted": "Aucun secours tenté",
+  "Failed to load pool status.": "Échec du chargement de l'état du pool."
 }

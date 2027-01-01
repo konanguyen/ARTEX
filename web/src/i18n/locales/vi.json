@@ -3239,5 +3239,18 @@
   "Work stopped at a clean point and resumes on its own at {time}; no other LLM profile is used. Saving resumes it now: if the subscription is still at its limit, the task waits again.": "Công việc đã dừng ở một điểm an toàn và sẽ tự tiếp tục lúc {time}; không dùng hồ sơ LLM nào khác. Lưu sẽ tiếp tục ngay: nếu gói đăng ký vẫn ở giới hạn, tác vụ sẽ chờ tiếp.",
   "No token saved: this profile cannot be called until a CLAUDE_CODE_OAUTH_TOKEN is saved.": "Chưa lưu token: không thể gọi hồ sơ này cho đến khi lưu một CLAUDE_CODE_OAUTH_TOKEN.",
   "No token configured": "Chưa cấu hình token",
-  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Chạy <b>claude setup-token</b> trên một máy có trình duyệt rồi dán token vào đây; token được lưu mã hóa giống như API key. Không dùng API key hay base URL."
+  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Chạy <b>claude setup-token</b> trên một máy có trình duyệt rồi dán token vào đây; token được lưu mã hóa giống như API key. Không dùng API key hay base URL.",
+  "Response header timeout": "Hết thời gian chờ response header",
+  "Stream idle timeout": "Hết thời gian chờ rỗi stream",
+  "Cancelled": "Đã hủy",
+  "Deadline exceeded": "Vượt quá thời hạn",
+  "{seconds}s": "{seconds} giây",
+  "Request timing & interruptions": "Thời gian request & gián đoạn",
+  "Wait for response headers": "Chờ response header",
+  "Stream idle limit": "Giới hạn rỗi stream",
+  "Recent in-memory timeouts and cancellations (no prompts, endpoints, or error bodies are stored).": "Các lần timeout và hủy gần đây trong bộ nhớ (không lưu prompt, endpoint hay nội dung lỗi).",
+  "No recent interruptions recorded.": "Chưa ghi nhận gián đoạn nào gần đây.",
+  "Backup attempted": "Đã thử backup",
+  "No backup attempted": "Chưa thử backup",
+  "Failed to load pool status.": "Không thể tải trạng thái pool."
 }

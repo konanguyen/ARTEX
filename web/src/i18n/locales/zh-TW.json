@@ -3239,5 +3239,18 @@
   "Work stopped at a clean point and resumes on its own at {time}; no other LLM profile is used. Saving resumes it now: if the subscription is still at its limit, the task waits again.": "工作已在安全的位置停下，將於 {time} 自動恢復；不會使用其他 LLM 配置。儲存可立即恢復：如果訂閱仍處於額度上限，任務會再次等待。",
   "No token saved: this profile cannot be called until a CLAUDE_CODE_OAUTH_TOKEN is saved.": "未儲存 Token：儲存 CLAUDE_CODE_OAUTH_TOKEN 之前，此配置無法呼叫。",
   "No token configured": "未配置 Token",
-  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "在有瀏覽器的機器上執行 <b>claude setup-token</b>，然後把 Token 貼到這裡；它會像 API Key 一樣加密儲存。不使用 API Key 或 Base URL。"
+  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "在有瀏覽器的機器上執行 <b>claude setup-token</b>，然後把 Token 貼到這裡；它會像 API Key 一樣加密儲存。不使用 API Key 或 Base URL。",
+  "Response header timeout": "回應標頭逾時",
+  "Stream idle timeout": "串流閒置逾時",
+  "Cancelled": "已取消",
+  "Deadline exceeded": "超出截止時間",
+  "{seconds}s": "{seconds} 秒",
+  "Request timing & interruptions": "請求計時與中斷",
+  "Wait for response headers": "等待回應標頭",
+  "Stream idle limit": "串流閒置限制",
+  "Recent in-memory timeouts and cancellations (no prompts, endpoints, or error bodies are stored).": "近期記憶體中的逾時與取消記錄（不儲存提示詞、端點或錯誤內容）。",
+  "No recent interruptions recorded.": "尚無近期中斷記錄。",
+  "Backup attempted": "已嘗試備援線路",
+  "No backup attempted": "未嘗試備援線路",
+  "Failed to load pool status.": "無法載入集區狀態。"
 }

@@ -434,6 +434,11 @@ type LLMPoolMemberStatus struct {
 // profiles are listed too (flagged), so the user can see why one isn't in line.
 func (s *Server) llmPoolStatus() map[string]any {
 	out := map[string]any{
+		"timeouts": map[string]any{
+			"header_seconds": int64(agent.LLMResponseHeaderTimeout() / time.Second),
+			"idle_seconds":   int64(agent.LLMStreamIdleTimeout() / time.Second),
+			"recent":         s.llmHealth.RecentInterruptions(),
+		},
 		"enabled":       false,
 		"bind_fallback": false,
 		"chain":         []LLMPoolMemberStatus{},

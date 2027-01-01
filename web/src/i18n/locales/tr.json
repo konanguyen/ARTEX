@@ -3239,5 +3239,18 @@
   "Work stopped at a clean point and resumes on its own at {time}; no other LLM profile is used. Saving resumes it now: if the subscription is still at its limit, the task waits again.": "Çalışma temiz bir noktada durdu ve {time} itibarıyla kendiliğinden devam edecek; başka bir LLM profili kullanılmaz. Kaydetmek işi şimdi sürdürür: abonelik hâlâ sınırındaysa görev yeniden bekler.",
   "No token saved: this profile cannot be called until a CLAUDE_CODE_OAUTH_TOKEN is saved.": "Kayıtlı token yok: bir CLAUDE_CODE_OAUTH_TOKEN kaydedilene kadar bu profil çağrılamaz.",
   "No token configured": "Token yapılandırılmadı",
-  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Tarayıcısı olan bir makinede <b>claude setup-token</b> komutunu çalıştırın ve token'ı buraya yapıştırın; bir API anahtarı gibi şifrelenmiş olarak saklanır. API anahtarı veya temel URL kullanılmaz."
+  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Tarayıcısı olan bir makinede <b>claude setup-token</b> komutunu çalıştırın ve token'ı buraya yapıştırın; bir API anahtarı gibi şifrelenmiş olarak saklanır. API anahtarı veya temel URL kullanılmaz.",
+  "Response header timeout": "Yanıt üstbilgisi zaman aşımı",
+  "Stream idle timeout": "Akış boşta kalma zaman aşımı",
+  "Cancelled": "İptal edildi",
+  "Deadline exceeded": "Süre sınırı aşıldı",
+  "{seconds}s": "{seconds} sn",
+  "Request timing & interruptions": "İstek zamanlaması ve kesintiler",
+  "Wait for response headers": "Yanıt üstbilgilerini bekle",
+  "Stream idle limit": "Akış boşta kalma sınırı",
+  "Recent in-memory timeouts and cancellations (no prompts, endpoints, or error bodies are stored).": "Bellekteki son zaman aşımları ve iptaller (istem, uç nokta veya hata gövdesi saklanmaz).",
+  "No recent interruptions recorded.": "Son zamanlarda kaydedilen kesinti yok.",
+  "Backup attempted": "Yedek denendi",
+  "No backup attempted": "Yedek denenmedi",
+  "Failed to load pool status.": "Havuz durumu yüklenemedi."
 }

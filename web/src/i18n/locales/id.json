@@ -3239,5 +3239,18 @@
   "Work stopped at a clean point and resumes on its own at {time}; no other LLM profile is used. Saving resumes it now: if the subscription is still at its limit, the task waits again.": "Pekerjaan berhenti di titik yang aman dan akan dilanjutkan sendiri pada {time}; tidak ada profil LLM lain yang dipakai. Menyimpan akan melanjutkannya sekarang: jika langganan masih di batasnya, tugas menunggu lagi.",
   "No token saved: this profile cannot be called until a CLAUDE_CODE_OAUTH_TOKEN is saved.": "Belum ada token tersimpan: profil ini tidak dapat dipanggil sampai CLAUDE_CODE_OAUTH_TOKEN disimpan.",
   "No token configured": "Token belum dikonfigurasi",
-  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Jalankan <b>claude setup-token</b> di mesin yang memiliki browser lalu tempel token di sini; token disimpan terenkripsi seperti API key. Tidak ada API key atau base URL yang dipakai."
+  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Jalankan <b>claude setup-token</b> di mesin yang memiliki browser lalu tempel token di sini; token disimpan terenkripsi seperti API key. Tidak ada API key atau base URL yang dipakai.",
+  "Response header timeout": "Batas waktu header respons",
+  "Stream idle timeout": "Batas waktu diam stream",
+  "Cancelled": "Dibatalkan",
+  "Deadline exceeded": "Batas waktu terlampaui",
+  "{seconds}s": "{seconds} dtk",
+  "Request timing & interruptions": "Waktu permintaan & gangguan",
+  "Wait for response headers": "Tunggu header respons",
+  "Stream idle limit": "Batas diam stream",
+  "Recent in-memory timeouts and cancellations (no prompts, endpoints, or error bodies are stored).": "Batas waktu dan pembatalan terbaru di memori (tidak ada prompt, endpoint, atau isi error yang disimpan).",
+  "No recent interruptions recorded.": "Tidak ada gangguan terbaru yang tercatat.",
+  "Backup attempted": "Cadangan dicoba",
+  "No backup attempted": "Tidak ada cadangan dicoba",
+  "Failed to load pool status.": "Gagal memuat status pool."
 }

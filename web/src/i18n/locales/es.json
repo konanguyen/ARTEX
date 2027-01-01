@@ -3239,5 +3239,18 @@
   "Work stopped at a clean point and resumes on its own at {time}; no other LLM profile is used. Saving resumes it now: if the subscription is still at its limit, the task waits again.": "El trabajo se detuvo en un punto seguro y se reanudará solo a las {time}; no se usa ningún otro perfil de LLM. Al guardar se reanuda ahora: si la suscripción sigue en su límite, la tarea vuelve a esperar.",
   "No token saved: this profile cannot be called until a CLAUDE_CODE_OAUTH_TOKEN is saved.": "No hay token guardado: este perfil no se puede llamar hasta que se guarde un CLAUDE_CODE_OAUTH_TOKEN.",
   "No token configured": "No hay token configurado",
-  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Ejecuta <b>claude setup-token</b> en una máquina con navegador y pega el token aquí; se guarda cifrado como una clave de API. No se usa ninguna clave de API ni URL base."
+  "Run <b>claude setup-token</b> on a machine with a browser and paste the token here; it is stored encrypted like an API key. No API key or base URL is used.": "Ejecuta <b>claude setup-token</b> en una máquina con navegador y pega el token aquí; se guarda cifrado como una clave de API. No se usa ninguna clave de API ni URL base.",
+  "Response header timeout": "Tiempo de espera de encabezados de respuesta",
+  "Stream idle timeout": "Tiempo de espera de inactividad del flujo",
+  "Cancelled": "Cancelado",
+  "Deadline exceeded": "Plazo excedido",
+  "{seconds}s": "{seconds} s",
+  "Request timing & interruptions": "Tiempos de solicitud e interrupciones",
+  "Wait for response headers": "Esperar encabezados de respuesta",
+  "Stream idle limit": "Límite de inactividad del flujo",
+  "Recent in-memory timeouts and cancellations (no prompts, endpoints, or error bodies are stored).": "Tiempos de espera y cancelaciones recientes en memoria (no se almacenan prompts, endpoints ni cuerpos de error).",
+  "No recent interruptions recorded.": "No se han registrado interrupciones recientes.",
+  "Backup attempted": "Respaldo intentado",
+  "No backup attempted": "Sin respaldo intentado",
+  "Failed to load pool status.": "No se pudo cargar el estado del pool."
 }
