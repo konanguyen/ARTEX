@@ -4,28 +4,38 @@
 
 # ARTEX
 
-[English](../../README.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+[English](../../README.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.md)
 
 **自主渗透测试，每项发现都有据可查。**
 
 ARTEX 是一个可自行部署的多智能体安全测试平台。规划器决定探索方向，执行器调用实际工具，
 每项发现都能追溯到相关资产和作为证据的 HTTP 流量。
 
-[![最新版本](https://badgen.net/github/release/BaaRai/ARTEX?label=release&color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![下载量](https://img.shields.io/github/downloads/BaaRai/ARTEX/total?color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![许可证](https://img.shields.io/github/license/BaaRai/ARTEX?color=6b34db)](../../LICENSE)
-[![X](../../web/public/x-badge.svg)](https://x.com/racem_m3lm)
-[![CI](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml)
-[![Go](https://img.shields.io/github/go-mod/go-version/BaaRai/ARTEX?color=6b34db)](../../go.mod)
-[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh)
+[![最新版本](https://badgen.net/github/release/konanguyen/ARTEX?label=release&color=6b34db)](https://github.com/konanguyen/ARTEX/releases)
+[![下载量](https://img.shields.io/github/downloads/konanguyen/ARTEX/total?color=6b34db)](https://github.com/konanguyen/ARTEX/releases)
+[![许可证](https://img.shields.io/github/license/konanguyen/ARTEX?color=6b34db)](../../LICENSE)
+[![CI](https://github.com/konanguyen/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/konanguyen/ARTEX/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/konanguyen/ARTEX?color=6b34db)](../../go.mod)
 
 [快速开始](#快速开始) · [安装指南](INSTALL.zh-CN.md) · [界面截图](#界面截图) · [工作原理](#工作原理) · [安装](#安装) · [配置](#配置) · [安全策略](SECURITY.zh-CN.md)
 
-[![加入 Discord 社区](https://img.shields.io/badge/JOIN%20US%20ON-DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh) [![在 X 上关注我](../../web/public/x-badge-big.svg)](https://x.com/racem_m3lm)
 
 </div>
 
 ---
+
+> **由 [konanguyen](https://github.com/konanguyen) 基于 [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX) 维护**
+> （原由 [BaaRai](https://github.com/BaaRai) 与 275+ 贡献者主导开发；感谢 [Autumn-27](https://github.com/Autumn-27)
+> 奠定的早期 `v0.3.15` 基础）。本发行版保留现代 ARTEX 核心架构，并扩展了专属侦察、认证、诊断与安全加固能力。
+
+## `konanguyen/ARTEX` 的特色与差异
+
+- **内置 `subdive` 子域名侦察**：在 worker 镜像中直接集成 `konanguyen/subdive` 二进制程序、经过 SHA256 校验的 SecLists 字典以及 `subdive-recon` 技能。
+- **`claude-oauth` 订阅凭证侧车**：通过 `sidecar/claude-bridge`（Claude Agent SDK）支持 Claude 订阅鉴权，提供按 token 粒度的配额等待、仪表盘用量面板及 LLM 配置界面（移植自 `cos7/ARTEX-claude-bughunter`）。
+- **可选 Raw Egress 与工作目录安全**：支持为 worker 的 UDP/raw 扫描按需开启 raw egress，并在 `chdir` 前安全创建执行工作目录（移植自 `extimsu/ARTEX`）。
+- **归档恢复预览、隐私安全导出与 LLM 请求诊断**：新增只读归档恢复预览（`GET /api/task-archives/{id}/preview`）、隐私安全摘要与完整 CSV/JSON 审批导出（`GET /api/intercept/export`）、任务状态 JSON 快照以及 `PoolSheet` 内存级 LLM 超时/中断诊断面板（移植自 `cskwork/scopeweaver`）。
+- **额外安全与运维加固**：在 `api-recon` 中默认启用 TLS 证书校验、为 MCP 包运行器增加离线保护与环境变量上限、在 ChatBridge 审批包含双向/控制隐藏字符时仅提供拒绝选项，并附带 `scripts/restore.sh` 与 `scripts/task-containers.sh`（移植自 `mkilijanek/ARTEX`）。
+- **可靠性、本地化与镜像分发**：将默认 LLM 连接重试次数从 `3` 提升至 `10`，新增完整越南语界面（`web/src/i18n/locales/vi.json`）与 `docs/i18n/*.vi.md` 文档，并在 `ghcr.io/konanguyen/artex-*` 发布预构建镜像。
 
 ARTEX 由大语言模型（LLM）驱动。规划器把测试目标拆分为多个意图，执行器调用工具完成各项意图，再将结果写回**两张相互关联的图谱**。一张记录已知的目标信息，另一张记录测试进度。每项发现都可以附上捕获的请求和响应作为证据。每次自主操作都受范围规则、审批机制和预算约束。
 
@@ -44,7 +54,7 @@ ARTEX 由大语言模型（LLM）驱动。规划器把测试目标拆分为多�
 复制 `.env.example` 后，先在 `.env` 中设置 `POSTGRES_PASSWORD` 和 `ARTEX_RUNNER_TOKEN`，再执行构建命令。也可以同时配置 LLM 密钥。
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 cp .env.example .env            # 设置 POSTGRES_PASSWORD 和 ARTEX_RUNNER_TOKEN，也可在此设置 LLM 密钥
 docker compose build artex artex-runner
@@ -64,7 +74,7 @@ docker compose logs artex | grep "Setup token"
 > **在 Windows 或 macOS 上使用 Docker Desktop 时**，请叠加 Desktop 配置以确保智能体隔离生效。执行上面的两条构建命令后，使用
 > `docker compose -f docker-compose.yml -f docker-compose.desktop.yml up -d` 启动。缺少此配置时，`artex` 容器会因隔离自检失败而反复重启。详见[在 Windows 和 macOS 上使用 Docker Desktop](#在-windows-和-macos-上使用-docker-desktop)。
 
-> 多架构镜像（`linux/amd64`、`linux/arm64`）发布在 GitHub Container Registry 的 `ghcr.io/baarai/artex`，从 `0.7.1` 起可匿名拉取。预构建镜像、安装脚本、二进制程序、源码和发布压缩包的用法详见[安装](#安装)。
+> 多架构镜像（`linux/amd64`、`linux/arm64`）发布在 GitHub Container Registry 的 `ghcr.io/konanguyen/artex`，从 `0.7.1` 起可匿名拉取。预构建镜像、安装脚本、二进制程序、源码和发布压缩包的用法详见[安装](#安装)。
 
 ---
 
@@ -278,7 +288,7 @@ sequenceDiagram
 ### 方式一：一键安装脚本（推荐）
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
@@ -297,7 +307,7 @@ cd ARTEX
 使用 Docker Compose 从仓库构建时，执行以下命令。
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 cp .env.example .env            # 设置 POSTGRES_PASSWORD、ARTEX_RUNNER_TOKEN（用 openssl rand -hex 32 生成）及可选的 LLM 密钥
 docker compose build artex artex-runner
@@ -315,7 +325,7 @@ docker compose up -d
 单独启动容器需要一个容器可以访问的 PostgreSQL 数据库。请设置下面的 `ARTEX_PG_*` 变量。示例通过 Docker Desktop 的 `host.docker.internal` 访问宿主机上的 PostgreSQL。如果在原生 Linux Docker Engine 上访问宿主机数据库，请给 `docker run` 添加 `--add-host=host.docker.internal:host-gateway`，或使用容器能访问的数据库服务器主机名。
 
 ```bash
-docker pull ghcr.io/baarai/artex:latest
+docker pull ghcr.io/konanguyen/artex:latest
 
 mkdir -p data keys
 docker run -d --name artex \
@@ -331,7 +341,7 @@ docker run -d --name artex \
   -e ARTEX_JWT_KEY_DIR=/app/keys \
   -v "$PWD/data:/app/data" \
   -v "$PWD/keys:/app/keys" \
-  ghcr.io/baarai/artex:latest
+  ghcr.io/konanguyen/artex:latest
 # → http://localhost:8787  (docker logs artex | grep "Setup token")
 ```
 
@@ -344,8 +354,8 @@ docker run -d --name artex \
 `docker-compose.ghcr.yml` 使用已发布的镜像运行同一套 ARTEX 和 PostgreSQL 服务，无须在本地构建。未通过 `ARTEX_IMAGE_TAG` 覆盖时，版本固定为 `0.7.3`。首次安装请下载该文件和 `.env.example`。
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/BaaRai/ARTEX/main/docker-compose.ghcr.yml
-curl -fsSLO https://raw.githubusercontent.com/BaaRai/ARTEX/main/.env.example
+curl -fsSLO https://raw.githubusercontent.com/konanguyen/ARTEX/main/docker-compose.ghcr.yml
+curl -fsSLO https://raw.githubusercontent.com/konanguyen/ARTEX/main/.env.example
 cp .env.example .env            # 设置 POSTGRES_PASSWORD 和 ARTEX_RUNNER_TOKEN（用 openssl rand -hex 32 生成）
 docker compose -f docker-compose.ghcr.yml --profile build-only pull
 # --profile build-only 还会拉取 artex-worker 和 artex-egress-proxy。
@@ -416,7 +426,7 @@ docker compose -f docker-compose.yml -f docker-compose.ghidra.yml up -d
 
 ### 方式三：使用 Releases 中的预编译程序
 
-从 [Releases](https://github.com/BaaRai/ARTEX/releases) 下载与你的平台匹配的 ZIP 压缩包。包内包含 `artex`、`start.sh`（Windows 上为 `start.bat`）、`skills/` 和 `config.example.json`。
+从 [Releases](https://github.com/konanguyen/ARTEX/releases) 下载与你的平台匹配的 ZIP 压缩包。包内包含 `artex`、`start.sh`（Windows 上为 `start.bat`）、`skills/` 和 `config.example.json`。
 
 ```bash
 cp config.example.json config.json   # 填写数据库连接信息
@@ -431,7 +441,7 @@ cp config.example.json config.json   # 填写数据库连接信息
 
 ```bash
 sha256sum -c SHA256SUMS                           # 只下载了部分 ZIP 文件时加上 --ignore-missing
-gh attestation verify <zip> --repo BaaRai/ARTEX   # 确认由本仓库的发布工作流构建
+gh attestation verify <zip> --repo konanguyen/ARTEX   # 确认由本仓库的发布工作流构建
 ```
 
 在 Windows 上，如果 ZIP 文件仍可供检查，请在存放 ZIP 和 `SHA256SUMS` 的目录中打开 PowerShell。
@@ -619,7 +629,7 @@ ARTEX 支持外部 PostgreSQL 16 及以上版本。`docker-compose.yml` 中的 `
 ```yaml
 services:
   artex:
-    image: ghcr.io/baarai/artex:latest
+    image: ghcr.io/konanguyen/artex:latest
     security_opt:
       - "no-new-privileges:true"
     environment:
@@ -800,7 +810,7 @@ docker image prune -f            # 可选
 
 带 `--profile build-only` 的构建命令会像 `./update.sh` 一样，将每个任务使用的沙箱镜像更新到与仓库一致的版本。如果拉取的改动涉及 `Dockerfile.worker` 或 `Dockerfile.egress-proxy`，缺少这一步就会继续使用旧镜像（#900）。
 
-如果直接运行预构建的 `ghcr.io/baarai/artex` 容器，请拉取新标签（`docker pull ghcr.io/baarai/artex:latest` 或指定版本的 `:v<version>`），然后使用相同的 `/app/data` 和 `/app/keys` 挂载重新创建容器。使用预构建镜像的 Compose 部署可执行以下更新命令。
+如果直接运行预构建的 `ghcr.io/konanguyen/artex` 容器，请拉取新标签（`docker pull ghcr.io/konanguyen/artex:latest` 或指定版本的 `:v<version>`），然后使用相同的 `/app/data` 和 `/app/keys` 挂载重新创建容器。使用预构建镜像的 Compose 部署可执行以下更新命令。
 
 ```bash
 docker compose -f docker-compose.ghcr.yml --profile build-only pull

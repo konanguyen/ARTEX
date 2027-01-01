@@ -1,6 +1,6 @@
 # Sicherheitsrichtlinie
 
-[English](../../SECURITY.md) · [Deutsch](SECURITY.de.md) · [日本語](SECURITY.ja.md) · [Русский](SECURITY.ru.md) · [简体中文](SECURITY.zh-CN.md)
+[English](../../SECURITY.md) · [Deutsch](SECURITY.de.md) · [日本語](SECURITY.ja.md) · [Русский](SECURITY.ru.md) · [简体中文](SECURITY.zh-CN.md) · [Tiếng Việt](SECURITY.vi.md)
 
 > Deutsche Übersetzung von [SECURITY.md](../../SECURITY.md). Bei Abweichungen ist die englische Fassung die offizielle Referenz.
 
@@ -18,7 +18,7 @@ Hinweise:
 
 **Eröffne kein öffentliches Issue für eine Sicherheitslücke.**
 
-Melde dich bei GitHub an und verwende das [private Formular für Sicherheitslückenmeldungen](https://github.com/BaaRai/ARTEX/security/advisories/new). Du erreichst es auch über den Tab **Security and quality** des Repositorys unter **Advisories** → **Report a vulnerability**. Dies ist der einzige Meldeweg.
+Melde dich bei GitHub an und verwende das [private Formular für Sicherheitslückenmeldungen](https://github.com/konanguyen/ARTEX/security/advisories/new). Du erreichst es auch über den Tab **Security and quality** des Repositorys unter **Advisories** → **Report a vulnerability**. Dies ist der einzige Meldeweg.
 
 Bitte gib Folgendes an:
 - Eine Beschreibung der Sicherheitslücke und ihre erwartete Auswirkung.

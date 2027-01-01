@@ -1,13 +1,13 @@
 # 贡献指南
 
-[English](../../CONTRIBUTING.md) · [Deutsch](CONTRIBUTING.de.md) · [日本語](CONTRIBUTING.ja.md) · [Русский](CONTRIBUTING.ru.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+[English](../../CONTRIBUTING.md) · [Deutsch](CONTRIBUTING.de.md) · [日本語](CONTRIBUTING.ja.md) · [Русский](CONTRIBUTING.ru.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [Tiếng Việt](CONTRIBUTING.vi.md)
 
 ## 第一次参与贡献
 
-- **分享反馈**。先在[尚未关闭的 Issue](https://github.com/BaaRai/ARTEX/issues) 中搜索类似的问题或建议。如有相关讨论，请在那里补充新信息。如果是新想法，请说明你想完成什么，以及怎样改进能让这个过程更轻松。
+- **分享反馈**。先在[尚未关闭的 Issue](https://github.com/konanguyen/ARTEX/issues) 中搜索类似的问题或建议。如有相关讨论，请在那里补充新信息。如果是新想法，请说明你想完成什么，以及怎样改进能让这个过程更轻松。
 - **报告问题**。简要说明复现步骤和运行环境。如果是界面问题，可以附上脱敏后的截图和浏览器版本。发布前请移除凭据、私有网址和敏感任务数据。
 - **报告安全漏洞**。请勿公开提交 Issue。请按[安全策略](SECURITY.zh-CN.md)中的说明私下报告。
-- **提交小改动**。可以从修正文档或改进一处界面入手。先看看[现有的拉取请求](https://github.com/BaaRai/ARTEX/pulls)是否已有类似改动。在拉取请求（PR）中引用相关 Issue，方便读者查阅讨论。
+- **提交小改动**。可以从修正文档或改进一处界面入手。先看看[现有的拉取请求](https://github.com/konanguyen/ARTEX/pulls)是否已有类似改动。在拉取请求（PR）中引用相关 Issue，方便读者查阅讨论。
 
 ## 拉取请求
 

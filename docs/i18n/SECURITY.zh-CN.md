@@ -1,6 +1,6 @@
 # 安全策略
 
-[English](../../SECURITY.md) · [Deutsch](SECURITY.de.md) · [日本語](SECURITY.ja.md) · [Русский](SECURITY.ru.md) · [简体中文](SECURITY.zh-CN.md)
+[English](../../SECURITY.md) · [Deutsch](SECURITY.de.md) · [日本語](SECURITY.ja.md) · [Русский](SECURITY.ru.md) · [简体中文](SECURITY.zh-CN.md) · [Tiếng Việt](SECURITY.vi.md)
 
 ## 支持的版本
 
@@ -13,7 +13,7 @@ ARTEX 是一款自主渗透测试工具。只有最新的正式发布系列会�
 
 **请勿通过公开的 Issue 报告安全漏洞。**
 
-请登录 GitHub，填写[私密漏洞报告表单](https://github.com/BaaRai/ARTEX/security/advisories/new)。也可以打开仓库的 **Security and quality** 选项卡，依次选择 **Advisories → Report a vulnerability**。这是唯一的报告渠道。
+请登录 GitHub，填写[私密漏洞报告表单](https://github.com/konanguyen/ARTEX/security/advisories/new)。也可以打开仓库的 **Security and quality** 选项卡，依次选择 **Advisories → Report a vulnerability**。这是唯一的报告渠道。
 
 请在报告中提供以下信息。
 

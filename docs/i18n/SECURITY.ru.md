@@ -1,6 +1,6 @@
 # Политика безопасности
 
-[English](../../SECURITY.md) · [Deutsch](SECURITY.de.md) · [日本語](SECURITY.ja.md) · [Русский](SECURITY.ru.md) · [简体中文](SECURITY.zh-CN.md)
+[English](../../SECURITY.md) · [Deutsch](SECURITY.de.md) · [日本語](SECURITY.ja.md) · [Русский](SECURITY.ru.md) · [简体中文](SECURITY.zh-CN.md) · [Tiếng Việt](SECURITY.vi.md)
 
 > Это перевод файла [SECURITY.md](../../SECURITY.md) на русский язык. В случае расхождений официальным источником является английская версия.
 
@@ -18,7 +18,7 @@ ARTEX — инструмент автономного тестирования �
 
 **Не создавайте публичный issue для уязвимости безопасности.**
 
-Войдите в GitHub и используйте [приватную форму сообщения об уязвимости](https://github.com/BaaRai/ARTEX/security/advisories/new). Доступ к ней также можно получить на вкладке репозитория **Security and quality** в разделе **Advisories** → **Report a vulnerability**. Это единственный канал для сообщений.
+Войдите в GitHub и используйте [приватную форму сообщения об уязвимости](https://github.com/konanguyen/ARTEX/security/advisories/new). Доступ к ней также можно получить на вкладке репозитория **Security and quality** в разделе **Advisories** → **Report a vulnerability**. Это единственный канал для сообщений.
 
 Пожалуйста, включите:
 - Описание уязвимости и ее ожидаемого влияния.

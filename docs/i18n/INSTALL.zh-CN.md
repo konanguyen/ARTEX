@@ -1,6 +1,6 @@
 # 安装 ARTEX
 
-[English](../../INSTALL.md) · [Bahasa Indonesia](INSTALL.id.md) · [Deutsch](INSTALL.de.md) · [日本語](INSTALL.ja.md) · [Русский](INSTALL.ru.md) · [简体中文](INSTALL.zh-CN.md)
+[English](../../INSTALL.md) · [Bahasa Indonesia](INSTALL.id.md) · [Deutsch](INSTALL.de.md) · [日本語](INSTALL.ja.md) · [Русский](INSTALL.ru.md) · [简体中文](INSTALL.zh-CN.md) · [Tiếng Việt](INSTALL.vi.md)
 
 ARTEX 需要自行部署。官方支持的部署方式是使用 Docker Compose 同时启动 ARTEX 和 PostgreSQL。
 执行探索任务需要大语言模型（LLM）的 API 密钥。你可以先启动控制台，稍后再通过界面添加密钥。
@@ -22,7 +22,7 @@ ARTEX 需要自行部署。官方支持的部署方式是使用 Docker Compose �
 ## 方式一：一键安装脚本（推荐）
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
@@ -38,7 +38,7 @@ docker compose logs artex | grep "Setup token"
 ## 方式二：手动使用 Docker Compose
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 [ -f .env ] || cp .env.example .env   # 设置 POSTGRES_PASSWORD，也可以设置 LLM 密钥
 # 还要设置 ARTEX_RUNNER_TOKEN，留空会导致 Compose 拒绝启动
@@ -201,7 +201,7 @@ docker compose logs artex | grep -i "setup token"
 
 ### 无法拉取 GHCR 镜像
 
-拉取 `ghcr.io/baarai/artex:0.7.3` 无须 GHCR 凭据。如果出现 `denied`，请检查标签是否拼错或早于首次发布的版本。将 `ARTEX_IMAGE_TAG` 设为已发布的标签（如 `0.7.3` 或 `latest`），也可以按[方式二](#方式二手动使用-docker-compose)从仓库构建。
+拉取 `ghcr.io/konanguyen/artex:0.7.3` 无须 GHCR 凭据。如果出现 `denied`，请检查标签是否拼错或早于首次发布的版本。将 `ARTEX_IMAGE_TAG` 设为已发布的标签（如 `0.7.3` 或 `latest`），也可以按[方式二](#方式二手动使用-docker-compose)从仓库构建。
 
 ## 更新与备份
 

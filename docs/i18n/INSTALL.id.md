@@ -1,6 +1,6 @@
 # Instal ARTEX
 
-[English](../../INSTALL.md) · [Bahasa Indonesia](INSTALL.id.md) · [Deutsch](INSTALL.de.md) · [日本語](INSTALL.ja.md) · [Русский](INSTALL.ru.md) · [简体中文](INSTALL.zh-CN.md)
+[English](../../INSTALL.md) · [Bahasa Indonesia](INSTALL.id.md) · [Deutsch](INSTALL.de.md) · [日本語](INSTALL.ja.md) · [Русский](INSTALL.ru.md) · [简体中文](INSTALL.zh-CN.md) · [Tiếng Việt](INSTALL.vi.md)
 
 > Terjemahan bahasa Indonesia dari [INSTALL.md](../../INSTALL.md). Versi bahasa Inggris adalah rujukan resmi jika ada perbedaan.
 
@@ -34,7 +34,7 @@ tanpanya dan key bisa ditambahkan nanti di UI.
 ## Opsi 1: skrip sekali klik (disarankan)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
@@ -52,7 +52,7 @@ docker compose logs artex | grep "Setup token"
 ## Opsi 2: Docker Compose manual
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 [ -f .env ] || cp .env.example .env   # set POSTGRES_PASSWORD, optionally an LLM key
 # set ARTEX_RUNNER_TOKEN too: Compose refuses to start while it is empty
@@ -254,7 +254,7 @@ yang sudah ada.
 
 ### Image GHCR tidak bisa di-pull
 
-`ghcr.io/baarai/artex:0.7.3` bisa di-pull tanpa kredensial GHCR. Error `denied` berarti tag salah
+`ghcr.io/konanguyen/artex:0.7.3` bisa di-pull tanpa kredensial GHCR. Error `denied` berarti tag salah
 ketik atau mendahului publikasi pertama: set `ARTEX_IMAGE_TAG` ke tag yang sudah terbit (`0.7.3`
 atau `latest`), atau gunakan build dari checkout di [Opsi 2](#opsi-2-docker-compose-manual).
 

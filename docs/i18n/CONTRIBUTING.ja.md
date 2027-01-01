@@ -1,15 +1,15 @@
 # ARTEX へのコントリビューション
 
-[English](../../CONTRIBUTING.md) · [Deutsch](CONTRIBUTING.de.md) · [日本語](CONTRIBUTING.ja.md) · [Русский](CONTRIBUTING.ru.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+[English](../../CONTRIBUTING.md) · [Deutsch](CONTRIBUTING.de.md) · [日本語](CONTRIBUTING.ja.md) · [Русский](CONTRIBUTING.ru.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [Tiếng Việt](CONTRIBUTING.vi.md)
 
 > このドキュメントは [CONTRIBUTING.md](../../CONTRIBUTING.md) の日本語訳です。内容に相違がある場合は英語版が公式の参照元となります。
 
 ## 最初のコントリビューション
 
-- **フィードバックを共有する。** 同じ問題や提案がすでにないか [オープンな Issue](https://github.com/BaaRai/ARTEX/issues) を確認し、新しい詳細があればそこに追加してください。新しいアイデアの場合は、何を達成しようとしていたのか、何があればより簡単になるのかを説明してください。
+- **フィードバックを共有する。** 同じ問題や提案がすでにないか [オープンな Issue](https://github.com/konanguyen/ARTEX/issues) を確認し、新しい詳細があればそこに追加してください。新しいアイデアの場合は、何を達成しようとしていたのか、何があればより簡単になるのかを説明してください。
 - **問題を報告する。** 短い再現手順と関連する環境を含めてください。UI の問題の場合は、機密情報を削除したスクリーンショットとブラウザのバージョンが役立ちます。投稿前に認証情報、プライベート URL、機密性の高いタスクデータを削除してください。
 - **セキュリティ問題を報告する。** 脆弱性について公開 Issue を作成しないでください。[SECURITY.ja.md](SECURITY.ja.md) の手順に従って非公開で報告してください。
-- **小さな変更を送る。** ドキュメントの修正や焦点を絞った UI 改善は最初のコントリビューションに適しています。[オープンなプルリクエスト](https://github.com/BaaRai/ARTEX/pulls) で重複する作業がないか確認し、読者が議論を追えるように PR 内から関連 Issue を参照してください。
+- **小さな変更を送る。** ドキュメントの修正や焦点を絞った UI 改善は最初のコントリビューションに適しています。[オープンなプルリクエスト](https://github.com/konanguyen/ARTEX/pulls) で重複する作業がないか確認し、読者が議論を追えるように PR 内から関連 Issue を参照してください。
 
 ## プルリクエスト
 

@@ -1,6 +1,6 @@
 # ARTEX installieren
 
-[English](../../INSTALL.md) · [Bahasa Indonesia](INSTALL.id.md) · [Deutsch](INSTALL.de.md) · [日本語](INSTALL.ja.md) · [Русский](INSTALL.ru.md) · [简体中文](INSTALL.zh-CN.md)
+[English](../../INSTALL.md) · [Bahasa Indonesia](INSTALL.id.md) · [Deutsch](INSTALL.de.md) · [日本語](INSTALL.ja.md) · [Русский](INSTALL.ru.md) · [简体中文](INSTALL.zh-CN.md) · [Tiếng Việt](INSTALL.vi.md)
 
 > Deutsche Übersetzung von [INSTALL.md](../../INSTALL.md). Bei Abweichungen ist die englische Fassung die offizielle Referenz.
 
@@ -34,7 +34,7 @@ und du kannst ihn später in der UI hinzufügen.
 ## Option 1: Ein-Klick-Skript (empfohlen)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
@@ -52,7 +52,7 @@ docker compose logs artex | grep "Setup token"
 ## Option 2: Docker Compose manuell
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 [ -f .env ] || cp .env.example .env   # set POSTGRES_PASSWORD, optionally an LLM key
 # set ARTEX_RUNNER_TOKEN too: Compose refuses to start while it is empty
@@ -270,7 +270,7 @@ setzt ein bestehendes Passwort nicht zurück.
 
 ### Das GHCR-Image kann nicht gepullt werden
 
-`ghcr.io/baarai/artex:0.7.3` lässt sich ohne GHCR-Zugangsdaten pullen. Ein `denied`-Fehler bedeutet, dass der Tag
+`ghcr.io/konanguyen/artex:0.7.3` lässt sich ohne GHCR-Zugangsdaten pullen. Ein `denied`-Fehler bedeutet, dass der Tag
 falsch geschrieben ist oder vor der ersten Veröffentlichung liegt: Setze `ARTEX_IMAGE_TAG` auf einen veröffentlichten Tag (`0.7.3` oder
 `latest`), oder verwende den Checkout-Build in [Option 2](#option-2-docker-compose-manuell).
 

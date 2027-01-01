@@ -4,7 +4,7 @@
 
 # ARTEX
 
-[English](../../README.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+[English](../../README.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.md)
 
 **Autonome Penetrationstests, die ihre Belege behalten.**
 
@@ -12,21 +12,45 @@
 Selbstgehostete offensive Sicherheit mit mehreren Agenten. Ein Planner erkundet, Worker führen echte Tools aus,
 und jeder Fund bleibt an die Assets und den HTTP-Datenverkehr gebunden, die ihn belegen.
 
-[![Release](https://badgen.net/github/release/BaaRai/ARTEX?label=release&color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![Downloads](https://img.shields.io/github/downloads/BaaRai/ARTEX/total?color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![License](https://img.shields.io/github/license/BaaRai/ARTEX?color=6b34db)](../../LICENSE)
-[![X](../../web/public/x-badge.svg)](https://x.com/racem_m3lm)
-[![CI](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml)
-[![Go](https://img.shields.io/github/go-mod/go-version/BaaRai/ARTEX?color=6b34db)](../../go.mod)
-[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh)
+[![Release](https://badgen.net/github/release/konanguyen/ARTEX?label=release&color=6b34db)](https://github.com/konanguyen/ARTEX/releases)
+[![Downloads](https://img.shields.io/github/downloads/konanguyen/ARTEX/total?color=6b34db)](https://github.com/konanguyen/ARTEX/releases)
+[![License](https://img.shields.io/github/license/konanguyen/ARTEX?color=6b34db)](../../LICENSE)
+[![CI](https://github.com/konanguyen/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/konanguyen/ARTEX/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/konanguyen/ARTEX?color=6b34db)](../../go.mod)
 
 [Schnellstart](#schnellstart) · [Installationsanleitung](INSTALL.de.md) · [Screenshots](#screenshots) · [Funktionsweise](#funktionsweise) · [Installation](#installation) · [Konfiguration](#konfiguration) · [Sicherheit](SECURITY.de.md)
 
-[![Join us on Discord](https://img.shields.io/badge/JOIN%20US%20ON-DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh) [![Follow me on X](../../web/public/x-badge-big.svg)](https://x.com/racem_m3lm)
 
 </div>
 
 ---
+
+> **Gepflegt von [konanguyen](https://github.com/konanguyen) auf Basis von [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX)**
+> (geleitet und entwickelt von [BaaRai](https://github.com/BaaRai) und über 275 Mitwirkenden; Dank an
+> [Autumn-27](https://github.com/Autumn-27) für die ursprüngliche `v0.3.15`-Grundlage). Diese Ausgabe
+> behält den modernen ARTEX-Kern bei und erweitert ihn um eigene Recon-, Authentifizierungs-,
+> Diagnose- und Härtungsfunktionen.
+
+## Was in `konanguyen/ARTEX` anders ist
+
+- **Integrierte `subdive`-Subdomain-Recon**: bündelt das `konanguyen/subdive`-Binary, eine
+  SHA256-verifizierte SecLists-Wordlist und den Skill `subdive-recon` direkt im Worker-Image.
+- **`claude-oauth`-Provider-Sidecar**: unterstützt Claude-Abo-Authentifizierung über
+  `sidecar/claude-bridge` (Claude Agent SDK) mit Token-bezogenen Quota-Wartezeiten,
+  Dashboard-Nutzungsanzeige und LLM-Profil-UI (aus `cos7/ARTEX-claude-bughunter`).
+- **Opt-in Raw-Egress & Workdir-Sicherheit**: erlaubt Opt-in Raw-Egress für UDP/Raw-Scans der
+  Worker und legt Worker-Arbeitsverzeichnisse sicher vor `chdir` an (aus `extimsu/ARTEX`).
+- **Archiv-Vorschau, datenschutzsichere Exporte & LLM-Diagnose**: ergänzt schreibgeschützte
+  Restore-Vorschau (`GET /api/task-archives/{id}/preview`), datenschutzsichere Summary- sowie
+  vollständige CSV/JSON-Approval-Exporte (`GET /api/intercept/export`), Task-Status-JSON-Snapshots
+  und speicherinterne LLM-Timeout-/Unterbrechungsdiagnosen (`PoolSheet`) (aus `cskwork/scopeweaver`).
+- **Zusätzliche Sicherheits- & Ops-Härtung**: aktiviert standardmäßige TLS-Zertifikatsprüfung in
+  `api-recon`, schützt MCP-Package-Runner und Env-Limits, blockiert `Allow` bei ChatBridge-Freigaben
+  mit Bidi-/Steuerzeichen und liefert `scripts/restore.sh` sowie `scripts/task-containers.sh`
+  (aus `mkilijanek/ARTEX`).
+- **Zuverlässigkeit, Lokalisierung & Images**: erhöht Standard-LLM-Connect-Retries von `3` auf `10`,
+  fügt eine vollständige vietnamesische UI (`web/src/i18n/locales/vi.json`) + `docs/i18n/*.vi.md`
+  hinzu und veröffentlicht Images unter `ghcr.io/konanguyen/artex-*`.
 
 > Deutsche Übersetzung von [README.md](../../README.md). Bei Abweichungen ist die englische Fassung die offizielle Referenz.
 
@@ -55,7 +79,7 @@ belegen, und jede autonome Aktion durchläuft Scope-Regeln, Freigabegates und Bu
 ## Schnellstart
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (and optionally an LLM key)
 docker compose build artex artex-runner
@@ -82,7 +106,7 @@ docker compose logs artex | grep "Setup token"
 > [Docker Desktop unter Windows und macOS](#docker-desktop-unter-windows-und-macos).
 
 > Multi-Arch-Release-Images (`linux/amd64`, `linux/arm64`) werden in der GitHub Container
-> Registry unter `ghcr.io/baarai/artex` veröffentlicht; `0.7.1` und später lassen sich anonym pullen. Für das Pullen des
+> Registry unter `ghcr.io/konanguyen/artex` veröffentlicht; `0.7.1` und später lassen sich anonym pullen. Für das Pullen des
 > vorgefertigten Images und alle anderen Installationswege (Skript, Binaries, Quellcode, Release-Archive)
 > siehe [Installation](#installation).
 
@@ -399,7 +423,7 @@ Worker auf den Intent beschränkt bleibt, den er beansprucht hat.
 ### Option 1: Ein-Klick-Installationsskript (empfohlen)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
@@ -420,7 +444,7 @@ Erstinanspruchnahme), oder bleib bei Loopback und verwende einen Reverse-Proxy o
 Mit Docker Compose aus einem Checkout bauen:
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (openssl rand -hex 32), optionally an LLM key
 docker compose build artex artex-runner
@@ -451,7 +475,7 @@ um PostgreSQL auf dem Host zu erreichen. Bei nativem Linux Docker Engine füge f
 den erreichbaren Hostnamen deines Datenbankservers.
 
 ```bash
-docker pull ghcr.io/baarai/artex:latest
+docker pull ghcr.io/konanguyen/artex:latest
 
 mkdir -p data keys
 docker run -d --name artex \
@@ -467,7 +491,7 @@ docker run -d --name artex \
   -e ARTEX_JWT_KEY_DIR=/app/keys \
   -v "$PWD/data:/app/data" \
   -v "$PWD/keys:/app/keys" \
-  ghcr.io/baarai/artex:latest
+  ghcr.io/konanguyen/artex:latest
 # → http://localhost:8787  (docker logs artex | grep "Setup token")
 ```
 
@@ -492,8 +516,8 @@ Build aus dem Checkout. Es pinnt `0.7.3`, sofern `ARTEX_IMAGE_TAG` nichts andere
 `.env.example` für die Erstinstallation herunter:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/BaaRai/ARTEX/main/docker-compose.ghcr.yml
-curl -fsSLO https://raw.githubusercontent.com/BaaRai/ARTEX/main/.env.example
+curl -fsSLO https://raw.githubusercontent.com/konanguyen/ARTEX/main/docker-compose.ghcr.yml
+curl -fsSLO https://raw.githubusercontent.com/konanguyen/ARTEX/main/.env.example
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (openssl rand -hex 32)
 docker compose -f docker-compose.ghcr.yml --profile build-only pull
 # --profile build-only also pulls artex-worker and artex-egress-proxy. The runner
@@ -607,7 +631,7 @@ Vertrauensgrenze, Tool-Liste, Ressourcennutzung und Fehlerbehebung.
 
 ### Option 3: vorgefertigte Binaries (Releases)
 
-Lade das Zip für deine Plattform von [Releases](https://github.com/BaaRai/ARTEX/releases) herunter. Es
+Lade das Zip für deine Plattform von [Releases](https://github.com/konanguyen/ARTEX/releases) herunter. Es
 enthält `artex`, `start.sh` (`start.bat` unter Windows), `skills/` und `config.example.json`:
 
 ```bash
@@ -627,7 +651,7 @@ beides nicht.
 
 ```bash
 sha256sum -c SHA256SUMS                           # add --ignore-missing if you downloaded only some zips
-gh attestation verify <zip> --repo BaaRai/ARTEX   # built by this repository's release workflow
+gh attestation verify <zip> --repo konanguyen/ARTEX   # built by this repository's release workflow
 ```
 
 Für ein Release-ZIP, das unter Windows zur Prüfung verfügbar ist, öffne PowerShell in dem Verzeichnis
@@ -923,7 +947,7 @@ den `depends_on`-Block und das Volume `pgdata` aus `docker-compose.yml` und rich
 ```yaml
 services:
   artex:
-    image: ghcr.io/baarai/artex:latest
+    image: ghcr.io/konanguyen/artex:latest
     security_opt:
       - "no-new-privileges:true"
     environment:
@@ -1176,8 +1200,8 @@ Der Build mit `--profile build-only` hält die Sandbox-Images pro Aufgabe mit de
 wie es auch `./update.sh` tut; ohne ihn würde ein Pull, der `Dockerfile.worker` oder
 `Dockerfile.egress-proxy` geändert hat, den laufenden Stack auf den alten Images lassen (#900).
 
-Wenn du den vorgefertigten Container `ghcr.io/baarai/artex` direkt betreibst, ziehe den neuen Tag (`docker pull
-ghcr.io/baarai/artex:latest` oder ein gepinntes `:v<version>`) und erstelle den Container mit denselben
+Wenn du den vorgefertigten Container `ghcr.io/konanguyen/artex` direkt betreibst, ziehe den neuen Tag (`docker pull
+ghcr.io/konanguyen/artex:latest` oder ein gepinntes `:v<version>`) und erstelle den Container mit denselben
 `/app/data`- und `/app/keys`-Mounts neu. Wenn du den vorgefertigten Compose-Stack betreibst, lautet das Update:
 
 ```bash

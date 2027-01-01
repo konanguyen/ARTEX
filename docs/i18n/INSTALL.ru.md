@@ -1,6 +1,6 @@
 # Установка ARTEX
 
-[English](../../INSTALL.md) · [Bahasa Indonesia](INSTALL.id.md) · [Deutsch](INSTALL.de.md) · [日本語](INSTALL.ja.md) · [Русский](INSTALL.ru.md) · [简体中文](INSTALL.zh-CN.md)
+[English](../../INSTALL.md) · [Bahasa Indonesia](INSTALL.id.md) · [Deutsch](INSTALL.de.md) · [日本語](INSTALL.ja.md) · [Русский](INSTALL.ru.md) · [简体中文](INSTALL.zh-CN.md) · [Tiếng Việt](INSTALL.vi.md)
 
 > Это перевод файла [INSTALL.md](../../INSTALL.md) на русский язык. В случае расхождений официальным источником является английская версия.
 
@@ -23,7 +23,7 @@ ARTEX предназначен для самостоятельного хост�
 ## Вариант 1: скрипт в один клик (рекомендуется)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
@@ -39,7 +39,7 @@ docker compose logs artex | grep "Setup token"
 ## Вариант 2: ручная установка через Docker Compose
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 [ -f .env ] || cp .env.example .env   # обязательно задайте POSTGRES_PASSWORD и при необходимости ключ LLM
 # также задайте ARTEX_RUNNER_TOKEN: Compose откажется запускаться, пока переменная пуста
@@ -200,7 +200,7 @@ docker compose logs artex | grep -i "setup token"
 
 ### Не удается скачать образ GHCR
 
-`ghcr.io/baarai/artex:0.7.3` скачивается без учетных данных GHCR. Ошибка `denied` означает опечатку в теге или тег, предшествующий первой публикации: задайте `ARTEX_IMAGE_TAG` опубликованным тегом (`0.7.3` или `latest`) или используйте сборку из чекаута из [Варианта 2](#вариант-2-ручная-установка-через-docker-compose).
+`ghcr.io/konanguyen/artex:0.7.3` скачивается без учетных данных GHCR. Ошибка `denied` означает опечатку в теге или тег, предшествующий первой публикации: задайте `ARTEX_IMAGE_TAG` опубликованным тегом (`0.7.3` или `latest`) или используйте сборку из чекаута из [Варианта 2](#вариант-2-ручная-установка-через-docker-compose).
 
 ## Обновление и резервное копирование
 

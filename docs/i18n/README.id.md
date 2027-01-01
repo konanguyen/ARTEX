@@ -4,28 +4,52 @@
 
 # ARTEX
 
-[English](../../README.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+[English](../../README.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · [Tiếng Việt](README.vi.md)
 
 **Uji penetrasi otonom yang menyimpan buktinya.**
 
 Keamanan ofensif multi-agent yang di-host sendiri. Planner mengeksplorasi, worker menjalankan tool sungguhan,
 dan setiap temuan tetap terikat pada aset dan lalu lintas HTTP yang membuktikannya.
 
-[![Release](https://badgen.net/github/release/BaaRai/ARTEX?label=release&color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![Downloads](https://img.shields.io/github/downloads/BaaRai/ARTEX/total?color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![License](https://img.shields.io/github/license/BaaRai/ARTEX?color=6b34db)](../../LICENSE)
-[![X](../../web/public/x-badge.svg)](https://x.com/racem_m3lm)
-[![CI](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml)
-[![Go](https://img.shields.io/github/go-mod/go-version/BaaRai/ARTEX?color=6b34db)](../../go.mod)
-[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh)
+[![Release](https://badgen.net/github/release/konanguyen/ARTEX?label=release&color=6b34db)](https://github.com/konanguyen/ARTEX/releases)
+[![Downloads](https://img.shields.io/github/downloads/konanguyen/ARTEX/total?color=6b34db)](https://github.com/konanguyen/ARTEX/releases)
+[![License](https://img.shields.io/github/license/konanguyen/ARTEX?color=6b34db)](../../LICENSE)
+[![CI](https://github.com/konanguyen/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/konanguyen/ARTEX/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/konanguyen/ARTEX?color=6b34db)](../../go.mod)
 
 [Mulai cepat](#mulai-cepat) · [Panduan instalasi](../../INSTALL.md) · [Tangkapan layar](#tangkapan-layar) · [Cara kerja](#cara-kerja) · [Instalasi](#instalasi) · [Konfigurasi](#konfigurasi) · [Keamanan](../../SECURITY.md)
 
-[![Join us on Discord](https://img.shields.io/badge/JOIN%20US%20ON-DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh) [![Follow me on X](../../web/public/x-badge-big.svg)](https://x.com/racem_m3lm)
 
 </div>
 
 ---
+
+> **Dikelola oleh [konanguyen](https://github.com/konanguyen) di atas fondasi [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX)**
+> (dipimpin dan dikembangkan oleh [BaaRai](https://github.com/BaaRai) dan 275+ kontributor; terima
+> kasih kepada [Autumn-27](https://github.com/Autumn-27) atas fondasi awal `v0.3.15`). Edisi ini
+> mempertahankan inti ARTEX modern dan memperluasnya dengan fitur recon, autentikasi, diagnostik,
+> serta penguatan keamanan tambahan.
+
+## Perbedaan di `konanguyen/ARTEX`
+
+- **Subdomain recon `subdive` bawaan**: menyertakan binary `konanguyen/subdive`, wordlist SecLists
+  terverifikasi SHA256, dan skill `subdive-recon` langsung di image worker.
+- **Sidecar provider `claude-oauth`**: mendukung autentikasi langganan Claude melalui
+  `sidecar/claude-bridge` (Claude Agent SDK) dengan antrean quota per token, panel penggunaan di
+  dashboard, dan kontrol profil LLM di UI (dari `cos7/ARTEX-claude-bughunter`).
+- **Opt-in raw egress & keamanan workdir**: mengizinkan opt-in raw egress untuk pemindaian UDP/raw
+  worker dan membuat direktori kerja eksekusi dengan aman sebelum `chdir` (dari `extimsu/ARTEX`).
+- **Pratinjau arsip, ekspor privat & diagnostik LLM**: menambahkan pratinjau pemulihan arsip
+  baca-saja (`GET /api/task-archives/{id}/preview`), ekspor approval CSV/JSON ringkas yang aman
+  privasi maupun penuh (`GET /api/intercept/export`), snapshot JSON status task, serta diagnostik
+  timeout/interupsi request LLM di memori pada `PoolSheet` (dari `cskwork/scopeweaver`).
+- **Penguatan keamanan & operasional tambahan**: menegakkan verifikasi sertifikat TLS secara bawaan
+  di `api-recon`, menjaga package runner MCP & batas env, menahan `Allow` pada persetujuan
+  ChatBridge yang mengandung karakter bidi/kontrol tersembunyi, serta menambahkan
+  `scripts/restore.sh` dan `scripts/task-containers.sh` (dari `mkilijanek/ARTEX`).
+- **Keandalan, lokalisasi & distribusi**: menaikkan default retry koneksi LLM dari `3` menjadi
+  `10`, menambahkan UI bahasa Vietnam lengkap (`web/src/i18n/locales/vi.json`) + panduan
+  `docs/i18n/*.vi.md`, serta menerbitkan image di `ghcr.io/konanguyen/artex-*`.
 
 > Terjemahan bahasa Indonesia dari [README.md](../../README.md). Versi bahasa Inggris adalah rujukan resmi jika ada perbedaan.
 
@@ -54,7 +78,7 @@ menjustifikasinya, dan setiap aksi otonom melewati aturan scope, gerbang persetu
 ## Mulai cepat
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (and optionally an LLM key)
 docker compose build artex artex-runner
@@ -81,7 +105,7 @@ docker compose logs artex | grep "Setup token"
 > [Docker Desktop di Windows dan macOS](#docker-desktop-di-windows-dan-macos).
 
 > Image rilis multi-arch (`linux/amd64`, `linux/arm64`) dipublikasikan ke GitHub Container
-> Registry di `ghcr.io/baarai/artex`; `0.7.1` dan setelahnya bisa di-pull tanpa autentikasi. Untuk menarik
+> Registry di `ghcr.io/konanguyen/artex`; `0.7.1` dan setelahnya bisa di-pull tanpa autentikasi. Untuk menarik
 > image siap pakai dan semua jalur instalasi lainnya (skrip, binary, sumber, arsip rilis),
 > lihat [Instalasi](#instalasi).
 
@@ -400,7 +424,7 @@ worker tetap terbatas pada intent yang diklaimnya.
 ### Opsi 1: skrip instalasi sekali klik (disarankan)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
@@ -421,7 +445,7 @@ melindungi klaim first-run), atau pertahankan loopback dan gunakan reverse proxy
 Build dari checkout dengan Docker Compose:
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 cp .env.example .env            # set POSTGRES_PASSWORD, optionally ANTHROPIC_API_KEY
 docker compose build artex artex-runner
@@ -453,7 +477,7 @@ Docker Desktop untuk menjangkau PostgreSQL di host. Pada Docker Engine Linux nat
 hostname database server yang dapat dijangkau.
 
 ```bash
-docker pull ghcr.io/baarai/artex:latest
+docker pull ghcr.io/konanguyen/artex:latest
 
 mkdir -p data keys
 docker run -d --name artex \
@@ -469,7 +493,7 @@ docker run -d --name artex \
   -e ARTEX_JWT_KEY_DIR=/app/keys \
   -v "$PWD/data:/app/data" \
   -v "$PWD/keys:/app/keys" \
-  ghcr.io/baarai/artex:latest
+  ghcr.io/konanguyen/artex:latest
 # → http://localhost:8787  (docker logs artex | grep "Setup token")
 ```
 
@@ -494,8 +518,8 @@ build dari checkout. Ia mem-pin `0.7.3` kecuali ditimpa `ARTEX_IMAGE_TAG`. Unduh
 `.env.example` untuk instalasi awal:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/BaaRai/ARTEX/main/docker-compose.ghcr.yml
-curl -fsSLO https://raw.githubusercontent.com/BaaRai/ARTEX/main/.env.example
+curl -fsSLO https://raw.githubusercontent.com/konanguyen/ARTEX/main/docker-compose.ghcr.yml
+curl -fsSLO https://raw.githubusercontent.com/konanguyen/ARTEX/main/.env.example
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (openssl rand -hex 32)
 docker compose -f docker-compose.ghcr.yml --profile build-only pull
 # --profile build-only also pulls artex-worker and artex-egress-proxy. The runner
@@ -607,7 +631,7 @@ trust boundary, daftar tool, penggunaan resource dan troubleshooting.
 
 ### Opsi 3: binary siap pakai (Releases)
 
-Unduh zip untuk platformmu dari [Releases](https://github.com/BaaRai/ARTEX/releases). Isinya
+Unduh zip untuk platformmu dari [Releases](https://github.com/konanguyen/ARTEX/releases). Isinya
 `artex`, `start.sh` (`start.bat` di Windows), `skills/` dan `config.example.json`:
 
 ```bash
@@ -627,7 +651,7 @@ tidak memiliki keduanya.
 
 ```bash
 sha256sum -c SHA256SUMS                           # add --ignore-missing if you downloaded only some zips
-gh attestation verify <zip> --repo BaaRai/ARTEX   # built by this repository's release workflow
+gh attestation verify <zip> --repo konanguyen/ARTEX   # built by this repository's release workflow
 ```
 
 ### Opsi 4: build binary tunggal dari sumber
@@ -870,7 +894,7 @@ Untuk menjalankan ARTEX terhadap server PostgreSQL eksternal dengan Docker Compo
 ```yaml
 services:
   artex:
-    image: ghcr.io/baarai/artex:latest
+    image: ghcr.io/konanguyen/artex:latest
     security_opt:
       - "no-new-privileges:true"
     environment:
@@ -1115,8 +1139,8 @@ Build `--profile build-only` menjaga image sandbox per tugas tetap sesuai dengan
 sama seperti yang dilakukan `./update.sh`; tanpanya, pull yang mengubah `Dockerfile.worker` atau
 `Dockerfile.egress-proxy` akan meninggalkan stack yang berjalan pada image lama (#900).
 
-Jika menjalankan container `ghcr.io/baarai/artex` siap pakai secara langsung, tarik tag baru (`docker pull
-ghcr.io/baarai/artex:latest` atau `:v<version>` yang dipin) dan buat ulang container dengan mount
+Jika menjalankan container `ghcr.io/konanguyen/artex` siap pakai secara langsung, tarik tag baru (`docker pull
+ghcr.io/konanguyen/artex:latest` atau `:v<version>` yang dipin) dan buat ulang container dengan mount
 `/app/data` dan `/app/keys` yang sama. Jika memakai stack Compose siap pakai, update-nya:
 
 ```bash
