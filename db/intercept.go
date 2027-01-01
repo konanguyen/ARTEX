@@ -350,6 +350,10 @@ type InterceptApprovalFilter struct {
 	Status         string
 	DecisionSource string
 	DecidedBy      string
+	// Query is a free-text filter. It matches, case-insensitively, the tool
+	// name, the tool input (JSONB read as text), the decision reason, the agent
+	// name or the task id. Empty includes all rows.
+	Query string
 }
 
 // ListAllInterceptsPage returns one 1-based page and the total matching count.
@@ -389,6 +393,22 @@ func (f InterceptApprovalFilter) where(taskID string) (string, []any) {
 	// decision_source would let decided_by=model match human decisions and
 	// timeouts recorded before the column existed.
 	add("ip.decided_by", f.DecidedBy)
+	// Free-text search. Every branch references only ip.* columns so the
+	// join-less COUNT below stays valid. tool_input is JSONB, so it is matched
+	// as text with likeContainsJSON (the text columns share one likeContains
+	// arg).
+	if q := strings.TrimSpace(f.Query); q != "" {
+		args = append(args, likeContainsJSON(q), likeContains(q))
+		jsonArg := len(args) - 1
+		textArg := len(args)
+		conditions = append(conditions, "("+
+			"ip.tool_input::text ILIKE ANY($"+fmt.Sprint(jsonArg)+"::text[])"+
+			" OR ip.tool_name ILIKE $"+fmt.Sprint(textArg)+
+			" OR ip.reason ILIKE $"+fmt.Sprint(textArg)+
+			" OR ip.agent_name ILIKE $"+fmt.Sprint(textArg)+
+			" OR COALESCE(ip.task_id,'') ILIKE $"+fmt.Sprint(textArg)+
+			")")
+	}
 	where := ""
 	if len(conditions) > 0 {
 		where = " WHERE " + strings.Join(conditions, " AND ")
