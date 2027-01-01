@@ -373,6 +373,29 @@ func (d *DB) ListTaskInterceptsPage(taskID string, page, size int, filter Interc
 	return d.listInterceptsPage(taskID, page, size, filter)
 }
 
+func (f InterceptApprovalFilter) where(taskID string) (string, []any) {
+	conditions := []string{}
+	args := []any{}
+	add := func(column, value string) {
+		if value != "" {
+			args = append(args, value)
+			conditions = append(conditions, column+"=$"+fmt.Sprint(len(args)))
+		}
+	}
+	add("ip.task_id", taskID)
+	add("ip.status", f.Status)
+	add(approvalDecisionSource, f.DecisionSource)
+	// Stored actor only, the same value the rows display: deriving it from
+	// decision_source would let decided_by=model match human decisions and
+	// timeouts recorded before the column existed.
+	add("ip.decided_by", f.DecidedBy)
+	where := ""
+	if len(conditions) > 0 {
+		where = " WHERE " + strings.Join(conditions, " AND ")
+	}
+	return where, args
+}
+
 func (d *DB) listInterceptsPage(taskID string, page, size int, filter InterceptApprovalFilter) ([]InterceptApprovalRow, int, error) {
 	if page < 1 {
 		page = 1
@@ -385,25 +408,7 @@ func (d *DB) listInterceptsPage(taskID string, page, size int, filter InterceptA
 	}
 	offset := (page - 1) * size
 
-	conditions := []string{}
-	args := []any{}
-	add := func(column, value string) {
-		if value != "" {
-			args = append(args, value)
-			conditions = append(conditions, column+"=$"+fmt.Sprint(len(args)))
-		}
-	}
-	add("ip.task_id", taskID)
-	add("ip.status", filter.Status)
-	add(approvalDecisionSource, filter.DecisionSource)
-	// Stored actor only, the same value the rows display: deriving it from
-	// decision_source would let decided_by=model match human decisions and
-	// timeouts recorded before the column existed.
-	add("ip.decided_by", filter.DecidedBy)
-	where := ""
-	if len(conditions) > 0 {
-		where = " WHERE " + strings.Join(conditions, " AND ")
-	}
+	where, args := filter.where(taskID)
 	var total int
 	if err := d.QueryRow("SELECT COUNT(*) FROM intercept_pending ip"+where, args...).Scan(&total); err != nil {
 		return nil, 0, err

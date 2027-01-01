@@ -153,6 +153,8 @@ import type {
   TaskStatus,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+import { RestorePreviewDialog } from "./restore-preview-dialog";
 import { useActiveCompanyID } from "@/stores/company/company-store";
 
 import { TaskArchiveOverview } from "./_components/task-archive-overview";
@@ -2272,6 +2274,7 @@ function TaskArchivesPanel({ onChanged }: { onChanged: () => void }) {
                         >
                           <EyeIcon />
                         </Button>
+                        {canRestore && <RestorePreviewDialog archive={archive} />}
                         {ARCHIVE_FAILED_STATES.has(archive.state) && (
                           <Button
                             size="icon"

@@ -2,6 +2,7 @@ package server
 
 import (
 	"archive/tar"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -1101,4 +1102,67 @@ func (s *taskArchiveFileStage) resolvedDataDir() string {
 		return filepath.Dir(archivesDir)
 	}
 	return ""
+}
+
+type archiveReader struct {
+	ctx  context.Context
+	file *os.File
+}
+
+func (r archiveReader) Read(data []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.file.Read(data)
+}
+
+// walkTaskArchive verifies the archive checksum (when expectedSHA is non-empty)
+// and streams tar entries within extraction safety limits without touching disk.
+func walkTaskArchive(ctx context.Context, file *os.File, expectedSHA string, visit func(string, *tar.Header, io.Reader) error) error {
+	input := archiveReader{ctx, file}
+	if expectedSHA != "" {
+		hasher := sha256.New()
+		if _, err := io.Copy(hasher, input); err != nil {
+			return err
+		}
+		if hex.EncodeToString(hasher.Sum(nil)) != strings.ToLower(expectedSHA) {
+			return errors.New("task archive checksum mismatch")
+		}
+		if _, err := file.Seek(0, io.SeekStart); err != nil {
+			return err
+		}
+	}
+	decoder, err := zstd.NewReader(input)
+	if err != nil {
+		return err
+	}
+	defer decoder.Close()
+	tarReader := tar.NewReader(decoder)
+	var entries int
+	var total int64
+	for {
+		header, err := tarReader.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		entries++
+		if entries > maxArchiveFiles || header.Size < 0 || header.Size > maxArchiveBytes-total {
+			return errors.New("task archive exceeds extraction safety limits")
+		}
+		total += header.Size
+		clean := filepath.Clean(filepath.FromSlash(header.Name))
+		if clean == "." || !filepath.IsLocal(clean) {
+			return fmt.Errorf("unsafe task archive path %q", header.Name)
+		}
+		if header.Typeflag != tar.TypeDir && header.Typeflag != tar.TypeReg && header.Typeflag != tar.TypeRegA {
+			return fmt.Errorf("unsupported task archive entry type %d", header.Typeflag)
+		}
+		if err := visit(clean, header, tarReader); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -9,6 +9,7 @@ import {
   ChevronRightIcon,
   ClipboardListIcon,
   CopyIcon,
+  DownloadIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
   XIcon,
@@ -31,10 +32,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
@@ -995,7 +1005,20 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
   const decisionLock = React.useRef(false);
   const filterID = React.useId();
   const [allowEgress, setAllowEgress] = React.useState(false);
+  const [exporting, setExporting] = React.useState(false);
   const filtered = Boolean(filter.status || filter.decision_source || filter.decided_by);
+
+  const exportRecords = async (format: "csv" | "json", view: "summary" | "full") => {
+    setExporting(true);
+    try {
+      await api.exportIntercepts(format, filter, taskId, view);
+      toast.success(t("Exported approval records"));
+    } catch (e) {
+      toast.error(t("Export failed: {error}", { error: (e as Error).message }));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // A task can stay mounted while the user switches between task details.
   // Reset the cursor so the new scope always starts at its newest records.
@@ -1172,10 +1195,42 @@ export function ApprovalRecords({ taskId }: { taskId?: string }) {
           <h1 className="font-semibold text-xl">{title}</h1>
           {pending.length ? <Badge variant="secondary">{t("{count} pending", { count: pending.length })}</Badge> : null}
         </div>
-        <Button variant="outline" size="sm" onClick={() => void load(true)} disabled={loading || refreshing}>
-          <RefreshCwIcon data-icon="inline-start" className={cn(refreshing && "animate-spin")} />
-          {t("Refresh")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" disabled={loading || exporting || total === 0}>
+                {exporting ? <Spinner data-icon="inline-start" /> : <DownloadIcon data-icon="inline-start" />}
+                {t("Export")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-1rem)]">
+              <DropdownMenuLabel>{t("Export {count} matching records", { count: total })}</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-muted-foreground text-xs">
+                {t("Privacy-safe summary (no inputs or audit logs)")}
+              </DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => void exportRecords("csv", "summary")}>
+                {t("Summary CSV")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void exportRecords("json", "summary")}>
+                {t("Summary JSON")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-muted-foreground text-xs">
+                {t("Full audit export (includes tool inputs)")}
+              </DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => void exportRecords("csv", "full")}>
+                {t("Full CSV")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void exportRecords("json", "full")}>
+                {t("Full JSON")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button variant="outline" size="sm" onClick={() => void load(true)} disabled={loading || refreshing}>
+            <RefreshCwIcon data-icon="inline-start" className={cn(refreshing && "animate-spin")} />
+            {t("Refresh")}
+          </Button>
+        </div>
       </div>
       <p className="text-muted-foreground text-sm">
         {t(

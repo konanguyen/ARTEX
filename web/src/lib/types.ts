@@ -154,6 +154,13 @@ export interface TaskArchive {
   updated_at: string;
 }
 
+export interface RestorePreview {
+  counts: Record<string, number>;
+  conflicts: { table: string; column: string; count: number; examples: string[] }[];
+  write_tables: string[];
+  demo?: boolean;
+}
+
 export interface TaskArchivePage {
   items: TaskArchive[];
   total: number;
@@ -875,6 +882,7 @@ export interface DailyTokenBucket {
   output_tokens: number;
   cache_read_tokens: number;
   cache_write_tokens: number;
+  reasoning_tokens?: number;
 }
 
 // Per-worker token usage (GET /api/exploration/tokens).
@@ -884,6 +892,7 @@ export interface TokenUsage {
   output_tokens: number;
   cache_read_tokens: number;
   cache_write_tokens: number;
+  reasoning_tokens?: number;
 }
 
 export interface SessionTokenUsage {
@@ -892,6 +901,7 @@ export interface SessionTokenUsage {
   output_tokens: number;
   cache_read_tokens: number;
   cache_write_tokens: number;
+  reasoning_tokens?: number;
 }
 
 export interface BatchControlItem {
@@ -915,6 +925,7 @@ export interface TokenTotal {
   output_tokens: number;
   cache_read_tokens: number;
   cache_write_tokens: number;
+  reasoning_tokens?: number;
 }
 
 // Global per-profile token spend from the llm_usage ledger (GET /api/tokens/usage).
@@ -954,6 +965,7 @@ export interface ModelTokenStat {
   output_tokens: number;
   cache_read_tokens: number;
   cache_write_tokens: number;
+  reasoning_tokens?: number;
 }
 
 export interface Session {
@@ -1753,6 +1765,7 @@ export interface ConvTokenSummary {
   output_tokens: number;
   cache_read_tokens: number;
   cache_write_tokens: number;
+  reasoning_tokens?: number;
 }
 
 // ---- Command recording (Bash execution history) ----

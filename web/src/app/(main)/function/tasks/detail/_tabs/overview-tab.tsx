@@ -43,6 +43,9 @@ import {
 import { formatBytes, formatShortDateTime, formatTokens } from "@/lib/format";
 import { setVisibleInterval } from "@/lib/polling";
 import { queryKeys } from "@/lib/query/keys";
+import { taskSummary } from "@/lib/task-summary";
+
+import { TaskStatusSummary } from "./task-status-summary";
 import {
   formatScopeRowLabel,
   parseScopePort,
@@ -529,6 +532,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
               )}
             </div>
           </div>
+          {task?.id === taskId && <TaskStatusSummary summary={taskSummary(task, coverage)} />}
         </CardContent>
       </Card>
       {/* Goal management: view/add/edit/delete this task's exploration goals. Adds and edits notify the planner and revive the task;

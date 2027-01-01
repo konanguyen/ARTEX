@@ -131,6 +131,58 @@ func (d *DB) GetInterceptDetailContext(ctx context.Context, id int64) (*Intercep
 	return &out, nil
 }
 
+func scanInterceptDetail(rows *sql.Rows) (*InterceptDetail, error) {
+	var out InterceptDetail
+	var raw []byte
+	err := rows.Scan(
+		&out.ID, &out.RuleID, &out.ConversationID, &out.TaskID, &out.AgentName,
+		&out.ToolName, &out.ToolInput, &out.Status, &out.Reason, &out.DecidedAt, &out.CreatedAt,
+		&out.DecisionSource, &out.DecidedBy, &out.ConvTitle, &out.ConvAgentKey, &out.RuleName, &raw,
+	)
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &out.Audit); err != nil {
+			return nil, err
+		}
+	}
+	return &out, nil
+}
+
+// EachInterceptExport omits raw audit JSON and private fields at the query
+// boundary for summary downloads. The filter and order are shared by both views.
+func (d *DB) EachInterceptExport(ctx context.Context, taskID string, filter InterceptApprovalFilter, summary bool, visit func(*InterceptDetail) error) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	selection := approvalRowSelectWithAudit
+	if summary {
+		selection = `SELECT ip.id, ip.created_at, ip.decided_at, ip.status, ` + approvalDecisionSource + `, ip.decided_by` + approvalRowJoins
+	}
+	where, args := filter.where(taskID)
+	rows, err := d.QueryContext(ctx, selection+where+` ORDER BY ip.created_at DESC, ip.id DESC`, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		record := new(InterceptDetail)
+		if summary {
+			err = rows.Scan(&record.ID, &record.CreatedAt, &record.DecidedAt, &record.Status, &record.DecisionSource, &record.DecidedBy)
+		} else {
+			record, err = scanInterceptDetail(rows)
+		}
+		if err != nil {
+			return err
+		}
+		if err := visit(record); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+}
+
 // ResolveIntercept atomically settles a pending request. A timeout cannot
 // overwrite a human decision and repeat decisions cannot rewrite history.
 // decidedBy records the settling actor (human | rule | model | system); it is

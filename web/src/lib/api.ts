@@ -603,6 +603,8 @@ export const api = {
     }));
   },
   taskArchive: (id: number) => http<TaskArchive>(`/task-archives/${id}`, { cache: "no-store" }),
+  previewRestore: (id: number, signal?: AbortSignal) =>
+    http<import("@/lib/types").RestorePreview>(`/task-archives/${id}/preview`, { signal, cache: "no-store" }),
   archiveTask: (id: string) => post<TaskArchive>(`/tasks/${id}/archive`),
   archiveTasks: (taskIds: string[]) =>
     post<{ items: ArchiveBatchItem[] }>("/tasks/archive/batch", { task_ids: taskIds }),
@@ -649,8 +651,8 @@ export const api = {
   // ---- stats ----
   stats: (task?: string) => get<Stats>(`/stats${tq(task)}`),
   // Asset test coverage (rough estimate, for reference): share of in-scope assets touched by facts + total/tested per type.
-  taskCoverage: (id: string) =>
-    get<{
+  taskCoverage: (id: string, signal?: AbortSignal) =>
+    http<{
       enabled: boolean; // whether the asset coverage feature is on; when false the other fields are zero values
       scope_rows: number;
       denominator: number;
@@ -661,7 +663,7 @@ export const api = {
       gaps?: { kind: string; surface?: string; risk_area: string; vector?: string }[];
       completeness?: { complete: boolean; state: string; caveat: string };
       frontier?: CoverageFrontierReport;
-    }>(`/tasks/${id}/coverage`),
+    }>(`/tasks/${id}/coverage`, { signal }),
   // Asset coverage graph: every in-scope asset + root-domain/company nodes used for connection, with tested/in_scope.
   taskCoverageGraph: (id: string) => get<CoverageGraphData>(`/tasks/${id}/coverage-graph`),
   // Active-SLAM coverage frontier (coverage mode): state counts + top uncovered cells.
@@ -1884,6 +1886,52 @@ export const api = {
       items: arr(r.items),
       total: r.total ?? r.items?.length ?? 0,
     })),
+
+  // exportIntercepts downloads every record matching the filter, not only the current page.
+  exportIntercepts: async (
+    format: "csv" | "json",
+    filter: InterceptApprovalFilter,
+    taskId?: string,
+    view: "summary" | "full" = "full",
+  ) => {
+    const query = new URLSearchParams();
+    if (filter.status) query.set("status", filter.status);
+    if (filter.decision_source) query.set("decision_source", filter.decision_source);
+    if (filter.decided_by) query.set("decided_by", filter.decided_by);
+    query.set("view", view);
+    query.set("format", format);
+    if (taskId) query.set("task_id", taskId);
+    if (MOCK) {
+      const blob = new Blob([format === "json" ? "[]\n" : "\uFEFFID\n"], {
+        type: format === "json" ? "application/json" : "text/csv;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `approvals-${view}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    const r = await apiFetch(`/intercept/export?${query.toString()}`);
+    if (!r.ok) throw new Error(t("Export failed: {status}", { status: r.status }));
+    // An older server might silently ignore the new view parameter.
+    if (view === "summary" && r.headers.get("X-Artex-Export") !== "summary") {
+      await r.body?.cancel();
+      throw new Error(t("Summary export is not supported by this server version"));
+    }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `approvals-${view}.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
 
   // ---- intercept tool-config (global tool interception scope) ----
   interceptGetToolConfig: async (): Promise<{ enabled_tools: string[] }> => {
