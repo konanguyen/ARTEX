@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Sandbox raw egress & workdir safety (`extimsu/ARTEX`)**: added opt-in raw egress for UDP/raw worker scans (`#7`) and ensured worker exec workdirs are created before `chdir` (`#6`).
+- **Operational scripts (`mkilijanek/ARTEX`)**: added `scripts/restore.sh` and `scripts/task-containers.sh` for backup restoration and task container inspection.
+- **Archive restore preview, private approval exports & task status summary (`cskwork/scopeweaver`)**: added read-only `GET /api/task-archives/{id}/preview` with restore preview dialog, privacy-safe summary / full CSV & JSON approval exports (`GET /api/intercept/export`), and task status summary snapshot with JSON export.
+- **`claude-oauth` LLM provider (`cos7/ARTEX-claude-bughunter`)**: added `claude-oauth` format via the `sidecar/claude-bridge` Claude Agent SDK Node sidecar, subscription quota waits, dashboard usage panel, and LLM profile UI support.
+
+### Security
+
+- **API recon TLS & MCP runner guards (`mkilijanek/ARTEX`)**: enabled TLS certificate verification by default in `harvest_static` and `spider_mpa` (`#996`), and added package-runner offline guards and env map limits (`#1005`).
+
+### Note
+
+- **Noise Governor (`failsafe-security/artex`)**: already present in the `BaaRai` `v0.7.5` base (`egress.Profiles`, `server/noise.go`, `noise-profile-card.tsx`).
+
 ## [0.7.5] - 2027-01-01
 
 ### Added
