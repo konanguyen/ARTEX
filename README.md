@@ -12,28 +12,25 @@ Multi-agent offensive security built in Go. A planner breaks goals into targeted
 isolated workers run real tools and deterministic verifiers, and every finding stays bound to the
 assets and captured HTTP traffic that prove it.
 
-[![Release](https://badgen.net/github/release/BaaRai/ARTEX?label=release&color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![Downloads](https://img.shields.io/github/downloads/BaaRai/ARTEX/total?color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![License](https://img.shields.io/github/license/BaaRai/ARTEX?color=6b34db)](LICENSE)
-[![CI](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml)
-[![Go](https://img.shields.io/github/go-mod/go-version/BaaRai/ARTEX?color=6b34db)](go.mod)
-[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh)
-[![X](web/public/x-badge.svg)](https://x.com/racem_m3lm)
+[![Release](https://badgen.net/github/release/konanguyen/ARTEX?label=release&color=6b34db)](https://github.com/konanguyen/ARTEX/releases)
+[![Downloads](https://img.shields.io/github/downloads/konanguyen/ARTEX/total?color=6b34db)](https://github.com/konanguyen/ARTEX/releases)
+[![License](https://img.shields.io/github/license/konanguyen/ARTEX?color=6b34db)](LICENSE)
+[![CI](https://github.com/konanguyen/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/konanguyen/ARTEX/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/konanguyen/ARTEX?color=6b34db)](go.mod)
 
 [Quick start](#quick-start) · [Capabilities](#what-artex-does) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Documentation](#documentation) · [Security](SECURITY.md)
-
-[![Join us on Discord](https://img.shields.io/badge/JOIN%20US%20ON-DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh) [![Follow on X](web/public/x-badge-big.svg)](https://x.com/racem_m3lm)
 
 </div>
 
 ---
 
-> **Led and developed by [BaaRai](https://github.com/BaaRai) and 275+ contributors** (3,400+
-> commits since `v0.3.15`). Thanks to [Autumn-27](https://github.com/Autumn-27) for the early
-> `v0.3.15` foundation (457 commits, repository no longer public); modern ARTEX has since been
-> largely rebuilt and expanded here with isolated Docker/Kubernetes sandboxes, Linux Landlock,
-> deterministic Go verifiers, replayable proof bundles, live browser sessions, Stateful Twin, and
-> offline AD, cloud, source, binary, and Android analysis.
+> **Maintained at [konanguyen/ARTEX](https://github.com/konanguyen/ARTEX)** on top of the modern
+> ARTEX core (isolated Docker/Kubernetes sandboxes, Linux Landlock, deterministic Go verifiers,
+> replayable proof bundles, live browser sessions, Stateful Twin, and offline AD, cloud, source,
+> binary, and Android analysis), extended with bundled `subdive` subdomain recon, a
+> `claude-oauth` Agent SDK sidecar provider, opt-in raw egress for UDP/raw scans, read-only
+> archive restore previews, privacy-safe approval exports, task status summaries, and MCP/TLS
+> hardening.
 
 ## What ARTEX does
 
@@ -57,8 +54,8 @@ graphs (assets and reasoning), backed by real protocol verifiers and strict exec
   Landlock, port-level egress allowlists, human-in-the-loop interception (`argv`/regex/string),
   optional Turbo mode, token/turn budgets, a target noise governor, and untrusted-output framing.
 - **Self-hosted & model-agnostic**: Single Go binary with an embedded Next.js UI and PostgreSQL.
-  Works with Anthropic, OpenAI, OpenAI-compatible relays, or local Ollama, with failover and
-  multi-provider worker rotation.
+  Works with Anthropic, `claude-oauth` (Claude subscription sidecar), OpenAI, OpenAI-compatible
+  relays, or local Ollama, with failover and multi-provider worker rotation.
 
 ---
 
@@ -70,7 +67,7 @@ graphs (assets and reasoning), backed by real protocol verifiers and strict exec
 ### Option 1: One-click installer (recommended)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
@@ -81,7 +78,7 @@ runner, and prints the login URL.
 ### Option 2: Prebuilt GHCR images (no local build)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 cp .env.example .env            # set POSTGRES_PASSWORD and ARTEX_RUNNER_TOKEN (openssl rand -hex 32)
 docker compose -f docker-compose.ghcr.yml --profile build-only pull
@@ -96,7 +93,7 @@ docker compose logs artex | grep "Setup token"
 
 ### Option 3: Prebuilt binary archive (Linux, GitHub Releases)
 
-Download the Linux ZIP from [GitHub Releases](https://github.com/BaaRai/ARTEX/releases). Each
+Download the Linux ZIP from [GitHub Releases](https://github.com/konanguyen/ARTEX/releases). Each
 archive unpacks into `artex-<version>-linux-<arch>/`; move it to a root-owned path whose parents
 are traversable by UID `10001` (such as `/opt/artex` mode `0755`, not `/root` or a `0750` home
 directory).
@@ -112,12 +109,12 @@ sudo mv /tmp/artex-<version>-linux-amd64 /opt/artex
 sudo chown -R root:root /opt/artex && sudo chmod 0755 /opt/artex
 
 # 2. Pull the matching sandbox images and start a host artex-runner:
-docker pull ghcr.io/baarai/artex-worker:<version>
-docker pull ghcr.io/baarai/artex-egress-proxy:<version>
+docker pull ghcr.io/konanguyen/artex-worker:<version>
+docker pull ghcr.io/konanguyen/artex-egress-proxy:<version>
 export ARTEX_RUNNER_TOKEN="<your-runner-token>"
 export ARTEX_RUNNER_ADDR="127.0.0.1:8789"
-export ARTEX_WORKER_IMAGE="ghcr.io/baarai/artex-worker:<version>"
-export ARTEX_EGRESS_PROXY_IMAGE="ghcr.io/baarai/artex-egress-proxy:<version>"
+export ARTEX_WORKER_IMAGE="ghcr.io/konanguyen/artex-worker:<version>"
+export ARTEX_EGRESS_PROXY_IMAGE="ghcr.io/konanguyen/artex-egress-proxy:<version>"
 export ARTEX_WORKSPACE_ROOT="/opt/artex/data/tasks"
 export ARTEX_AUDIT_ROOT="/opt/artex/data/egress-audit"
 export ARTEX_KEYS_ROOT="/opt/artex/keys"
@@ -139,7 +136,7 @@ sudo -E ./start.sh                   # starts ARTEX on http://localhost:8787
   on Windows and macOS.
 - For building from source, release signature verification, reverse proxies, and Kubernetes Helm
   charts, see [INSTALL.md](INSTALL.md) and the full
-  [Deployment, Config & Ops Reference](https://github.com/BaaRai/ARTEX/blob/main/docs/DEPLOYMENT.md).
+  [Deployment, Config & Ops Reference](docs/DEPLOYMENT.md).
 
 ---
 
@@ -253,7 +250,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and test isolation notes.
 ## Security
 
 Please report security vulnerabilities privately through
-[GitHub Security Advisories](https://github.com/BaaRai/ARTEX/security/advisories/new) instead of
+[GitHub Security Advisories](https://github.com/konanguyen/ARTEX/security/advisories/new) instead of
 opening a public issue. Full policy, disclosure timelines, and hardening notes live in
 [SECURITY.md](SECURITY.md).
 
@@ -261,8 +258,14 @@ opening a public issue. Full policy, disclosure timelines, and hardening notes l
 
 ## Credits and prior art
 
-Thank you to the 275+ contributors who helped build and harden ARTEX, and to
-[Autumn-27](https://github.com/Autumn-27) for the original `v0.3.15` prototype that started it.
+Built on [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX) and the contributions of 275+ ARTEX
+contributors, with thanks to [Autumn-27](https://github.com/Autumn-27) for the original `v0.3.15`
+prototype that started it, and to community forks
+([extimsu/ARTEX](https://github.com/extimsu/ARTEX),
+[mkilijanek/ARTEX](https://github.com/mkilijanek/ARTEX),
+[cskwork/scopeweaver](https://github.com/cskwork/scopeweaver),
+[cos7/ARTEX-claude-bughunter](https://github.com/cos7/ARTEX-claude-bughunter)) for ported
+features.
 
 Prior art: [Cairn](https://github.com/oritera/Cairn) and approval-details UI inspired by
 [AegisHook](https://github.com/RuoJi6/AegisHook).
