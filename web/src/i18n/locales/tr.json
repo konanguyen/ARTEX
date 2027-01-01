@@ -3273,5 +3273,9 @@
   "Task progress": "Görev ilerlemesi",
   "Off (findings only)": "Kapalı (yalnızca bulgular)",
   "Milestones: task running / finished": "Kilometre taşları: görev çalışıyor / bitti",
-  "Verbose: milestones + every finished intent": "Ayrıntılı: kilometre taşları + biten her niyet"
+  "Verbose: milestones + every finished intent": "Ayrıntılı: kilometre taşları + biten her niyet",
+  "Saved SearXNG URL": "SearXNG URL kaydedildi",
+  "SearXNG (self-hosted)": "SearXNG (kendi sunucunuz)",
+  "SearXNG Base URL": "SearXNG Temel URL",
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "JSON biçimi etkinleştirilmiş kendi barındırdığınız SearXNG örneğine doğrudan bağlanır."
 }

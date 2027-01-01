@@ -5404,6 +5404,7 @@ func (s *Server) settingsPayloadContext(ctx context.Context) map[string]any {
 		"brave_key_set":                    strings.TrimSpace(braveKey) != "",
 		"tavily_key_set":                   strings.TrimSpace(tavilyKey) != "",
 		"keenable_key_set":                 strings.TrimSpace(keenableKey) != "",
+		"searxng_url":                      s.m.SearxngURL(),
 		"web_search_proxy":                 maskedSecret(proxy), // proxies may carry user:pass: masked when set, "" = direct
 		"web_search_proxy_set":             proxy != "",
 		"global_proxy":                     maskedSecret(globalProxy), // global egress proxy, masked when set, "" = direct
@@ -5493,6 +5494,7 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		BraveKey         *string `json:"brave_search_api_key"`
 		TavilyKey        *string `json:"tavily_search_api_key"`
 		KeenableKey      *string `json:"keenable_search_api_key"`
+		SearxngURL       *string `json:"searxng_url"`
 		WebSearchProxy   *string `json:"web_search_proxy"`   // dedicated egress proxy (http/https/socks5); null = keep, "" = clear
 		GlobalProxy      *string `json:"global_proxy"`       // global egress proxy (http/https/socks5); null = keep, "" = clear (direct)
 		ProxyCheckURL    *string `json:"proxy_check_url"`    // echo URL for the pool health check (http/https); null or masked = keep, "" = clear
@@ -5545,6 +5547,7 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		{"brave_search_api_key", req.BraveKey},
 		{"tavily_search_api_key", req.TavilyKey},
 		{"keenable_search_api_key", req.KeenableKey},
+		{"searxng_url", req.SearxngURL},
 		{"web_search_proxy", req.WebSearchProxy},
 		{"global_proxy", req.GlobalProxy},
 		{"proxy_check_url", req.ProxyCheckURL},
@@ -5670,11 +5673,20 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 			values[key] = strconv.FormatBool(*v)
 		}
 	}
+	var searxngURL *string
+	if req.SearxngURL != nil {
+		norm, err := agent.NormalizeSearxngURL(*req.SearxngURL)
+		if err != nil {
+			writeErr(w, 400, err.Error())
+			return
+		}
+		searxngURL = &norm
+	}
 	update := settingsUpdate{
 		values: values, concurrencyOn: req.ConcurrencyEnabled, concurrencyLimit: req.ConcurrencyLimit,
 		llmRecord: req.LLMRecord, trafficCapture: req.TrafficCapture, globalProxy: req.GlobalProxy,
 		webSearchOn: req.WebSearchEnabled, webSearchBackend: req.WebSearchBackend, webSearchProxy: req.WebSearchProxy,
-		braveKey: req.BraveKey, tavilyKey: req.TavilyKey, keenableKey: req.KeenableKey,
+		braveKey: req.BraveKey, tavilyKey: req.TavilyKey, keenableKey: req.KeenableKey, searxngURL: searxngURL,
 	}
 	if req.NoiseProfile != nil {
 		update.noise = &noise
@@ -5706,7 +5718,7 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 	// The provider chain, capture-off egress and web search are baked into agents at build time.
 	changed := poolChanged || req.TrafficCapture != nil || req.GlobalProxy != nil ||
 		req.WebSearchEnabled != nil || req.WebSearchBackend != nil || req.WebSearchProxy != nil ||
-		req.BraveKey != nil || req.TavilyKey != nil || req.KeenableKey != nil
+		req.BraveKey != nil || req.TavilyKey != nil || req.KeenableKey != nil || req.SearxngURL != nil
 	if changed {
 		// rebuild agents so the new proxy/tools/prompt/web-search take hold (only if LLM configured).
 		if _, _, err := s.reloadLLM(s.currentLLMConfig); err != nil {
@@ -5732,6 +5744,7 @@ func (s *Server) testWebSearch(w http.ResponseWriter, r *http.Request) {
 		BraveKey    string  `json:"brave_search_api_key"`
 		TavilyKey   string  `json:"tavily_search_api_key"`
 		KeenableKey string  `json:"keenable_search_api_key"`
+		SearxngURL  string  `json:"searxng_url"`
 	}
 	// An omitted proxy uses the saved route. An explicit empty proxy means direct.
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
@@ -5768,6 +5781,18 @@ func (s *Server) testWebSearch(w http.ResponseWriter, r *http.Request) {
 	case "keenable":
 		endpoint.Host = "api.keenable.ai"
 		supplied, stored, key = req.KeenableKey, keenableKey, &cfg.KeenableAPIKey
+	case agent.SearxngBackend:
+		rawURL := strings.TrimSpace(req.SearxngURL)
+		if rawURL == "" {
+			rawURL = s.m.SearxngURL()
+		}
+		count, err := agent.SearxngSearchProbe(r.Context(), rawURL, probeQuery, 3)
+		if err != nil {
+			fail(err.Error())
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "backend": backend, "count": count})
+		return
 	case deepSeekWebSearchBackend:
 		if !sameRoute {
 			fail("the saved profile requires its configured search route")

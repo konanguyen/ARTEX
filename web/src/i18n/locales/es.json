@@ -3273,5 +3273,9 @@
   "Task progress": "Progreso de tareas",
   "Off (findings only)": "Desactivado (solo vulnerabilidades)",
   "Milestones: task running / finished": "Hitos: tarea en curso / terminada",
-  "Verbose: milestones + every finished intent": "Detallado: hitos + cada intención terminada"
+  "Verbose: milestones + every finished intent": "Detallado: hitos + cada intención terminada",
+  "Saved SearXNG URL": "URL de SearXNG guardada",
+  "SearXNG (self-hosted)": "SearXNG (autoalojado)",
+  "SearXNG Base URL": "URL base de SearXNG",
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Se conecta directamente a tu instancia autoalojada de SearXNG con formato JSON habilitado."
 }

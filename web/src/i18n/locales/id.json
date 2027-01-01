@@ -3273,5 +3273,9 @@
   "Task progress": "Progres tugas",
   "Off (findings only)": "Mati (hanya kerentanan)",
   "Milestones: task running / finished": "Tonggak: tugas berjalan / selesai",
-  "Verbose: milestones + every finished intent": "Lengkap: tonggak + setiap intent yang selesai"
+  "Verbose: milestones + every finished intent": "Lengkap: tonggak + setiap intent yang selesai",
+  "Saved SearXNG URL": "URL SearXNG disimpan",
+  "SearXNG (self-hosted)": "SearXNG (self-hosted)",
+  "SearXNG Base URL": "URL Dasar SearXNG",
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Terhubung langsung ke instance SearXNG self-hosted Anda dengan format JSON aktif."
 }

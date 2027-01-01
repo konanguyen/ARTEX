@@ -3273,5 +3273,9 @@
   "Task progress": "Tiến độ tác vụ",
   "Off (findings only)": "Tắt (chỉ lỗ hổng)",
   "Milestones: task running / finished": "Mốc: tác vụ đang chạy / kết thúc",
-  "Verbose: milestones + every finished intent": "Chi tiết: các mốc + mỗi ý định hoàn tất"
+  "Verbose: milestones + every finished intent": "Chi tiết: các mốc + mỗi ý định hoàn tất",
+  "Saved SearXNG URL": "Đã lưu URL SearXNG",
+  "SearXNG (self-hosted)": "SearXNG (self-hosted)",
+  "SearXNG Base URL": "Base URL của SearXNG",
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Kết nối trực tiếp tới instance SearXNG self-hosted của bạn đã bật định dạng JSON."
 }

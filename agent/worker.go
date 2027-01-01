@@ -51,6 +51,7 @@ type WebSearchOpts struct {
 	BraveKey    string
 	TavilyKey   string
 	KeenableKey string
+	SearxngURL  string
 	Proxy       string
 	// DeepSeek* comes from the currently active LLM config (only the official
 	// DeepSeek endpoint in anthropic format) — not configured separately; it follows
@@ -61,8 +62,17 @@ type WebSearchOpts struct {
 }
 
 func (o WebSearchOpts) applyTo(opts *agentcore.Options) {
-	// Web search (optional). ddgs needs no key; brave-free needs BraveKey; tavily needs TavilyKey.
+	// Web search (optional). ddgs needs no key; brave-free needs BraveKey; tavily needs TavilyKey;
+	// searxng uses a self-hosted SearxngURL via custom web_search tool.
 	// WebSearchProxy is a dedicated egress proxy (http/https/socks5), unrelated to the traffic-recording MITM proxy; empty = direct.
+	if o.Backend == SearxngBackend {
+		opts.EnableWebSearch = false
+		opts.WebSearchBackend = ""
+		if tools := searxngTools(o); len(tools) > 0 {
+			opts.Tools = append(opts.Tools, tools...)
+		}
+		return
+	}
 	opts.EnableWebSearch = o.Enabled
 	opts.WebSearchBackend = o.Backend
 	opts.BraveSearchAPIKey = o.BraveKey

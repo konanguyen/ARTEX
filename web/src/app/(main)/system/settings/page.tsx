@@ -76,6 +76,8 @@ export default function SystemSettingsPage() {
   const { set: braveKeySet, input: braveKeyInput } = apiKeys.brave;
   const { set: tavilyKeySet, input: tavilyKeyInput } = apiKeys.tavily;
   const { set: keenableKeySet, input: keenableKeyInput } = apiKeys.keenable;
+  const [searxngUrlInput, setSearxngUrlInput] = React.useState("");
+  const [searxngUrlDirty, setSearxngUrlDirty] = React.useState(false);
   const { pythonInterpreter: pyInterp, workers } = runtime;
   // Pure frontend preference: bypasses /api/settings, reads and writes localStorage directly.
   const sendMode = useChatSendMode();
@@ -290,6 +292,17 @@ export default function SystemSettingsPage() {
     onError: saveFailed,
   });
 
+  const searxngUrlSave = useMutation({
+    mutationFn: (url: string) => api.setSettings({ searxng_url: url }),
+    onSuccess: (s) => {
+      setSearxngUrlInput(s.searxng_url ?? "");
+      setSearxngUrlDirty(false);
+      apply(s);
+      toast.success(t("Saved SearXNG URL"));
+    },
+    onError: saveFailed,
+  });
+
   const keenableKeySave = useMutation({
     mutationFn: () => api.setSettings({ keenable_search_api_key: keenableKeyInput }),
     onSuccess: (s) => {
@@ -371,6 +384,7 @@ export default function SystemSettingsPage() {
         brave_search_api_key: braveKeyInput,
         tavily_search_api_key: tavilyKeyInput,
         keenable_search_api_key: keenableKeyInput,
+        searxng_url: searxngUrlInput.trim(),
       }),
     onSuccess: (r) => {
       if (r.ok)
@@ -806,9 +820,53 @@ export default function SystemSettingsPage() {
                     <SelectItem value="brave-free">{t("Brave (requires key)")}</SelectItem>
                     <SelectItem value="tavily">{t("Tavily (requires key)")}</SelectItem>
                     <SelectItem value="keenable">{t("Keenable (keyless, optional key)")}</SelectItem>
+                    <SelectItem value="searxng">{t("SearXNG (self-hosted)")}</SelectItem>
                     <SelectItem value="deepseek">{t("DeepSeek (official)")}</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            )}
+
+            {webSearch && backend === "searxng" && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="searxng-url" className="text-sm font-normal text-muted-foreground">
+                  {t("SearXNG Base URL")}
+                  {settingsQuery.data?.searxng_url && (
+                    <span className="ms-2 text-xs text-emerald-500">{t("Configured")}</span>
+                  )}
+                </Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="searxng-url"
+                    type="url"
+                    placeholder="http://searxng:8080"
+                    value={searxngUrlDirty ? searxngUrlInput : (settingsQuery.data?.searxng_url ?? searxngUrlInput)}
+                    onChange={(e) => {
+                      setSearxngUrlDirty(true);
+                      setSearxngUrlInput(e.target.value);
+                    }}
+                    className="h-8 flex-1 font-mono text-xs"
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 shrink-0"
+                    disabled={
+                      searxngUrlSave.isPending ||
+                      !(searxngUrlDirty ? searxngUrlInput : (settingsQuery.data?.searxng_url ?? "")).trim()
+                    }
+                    onClick={() =>
+                      searxngUrlSave.mutate(
+                        (searxngUrlDirty ? searxngUrlInput : (settingsQuery.data?.searxng_url ?? "")).trim(),
+                      )
+                    }
+                  >
+                    {t("Save")}
+                  </Button>
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  {t("Connects directly to your self-hosted SearXNG instance with JSON format enabled.")}
+                </p>
               </div>
             )}
 

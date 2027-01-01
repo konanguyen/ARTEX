@@ -3273,5 +3273,9 @@
   "Task progress": "任务进度",
   "Off (findings only)": "关闭（仅漏洞）",
   "Milestones: task running / finished": "里程碑：任务运行 / 结束",
-  "Verbose: milestones + every finished intent": "详细：里程碑 + 每个完成的意图"
+  "Verbose: milestones + every finished intent": "详细：里程碑 + 每个完成的意图",
+  "Saved SearXNG URL": "已保存 SearXNG URL",
+  "SearXNG (self-hosted)": "SearXNG（自托管）",
+  "SearXNG Base URL": "SearXNG 基础 URL",
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "直接连接到已启用 JSON 格式的自托管 SearXNG 实例。"
 }
