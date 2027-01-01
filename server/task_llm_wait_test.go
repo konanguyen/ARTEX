@@ -211,13 +211,13 @@ func TestStallEscalationSkipsHeldSubscription(t *testing.T) {
 // refusingProvider fails its first call with err after the given events, then
 // answers: the claude-oauth bridge after a refusal it could not retry in place,
 // whose next call for the same session runs on the refusal fallback model.
-type refusingProvider struct {
+type waitRefusingProvider struct {
 	before []llm.StreamEvent
 	err    error
 	calls  atomic.Int32
 }
 
-func (p *refusingProvider) Stream(context.Context, llm.CompletionRequest) iter.Seq2[llm.StreamEvent, error] {
+func (p *waitRefusingProvider) Stream(context.Context, llm.CompletionRequest) iter.Seq2[llm.StreamEvent, error] {
 	return func(yield func(llm.StreamEvent, error) bool) {
 		first := p.calls.Add(1) == 1
 		events := []llm.StreamEvent{{Type: llm.SEMessageStart}, {Type: llm.SETextDelta, Text: "on claude-opus-5"}, {Type: llm.SEMessageDelta, StopReason: "end_turn"}, {Type: llm.SEMessageStop}}
@@ -235,7 +235,7 @@ func (p *refusingProvider) Stream(context.Context, llm.CompletionRequest) iter.S
 	}
 }
 
-func (p *refusingProvider) Complete(ctx context.Context, req llm.CompletionRequest) (llm.Message, string, llm.Usage, error) {
+func (p *waitRefusingProvider) Complete(ctx context.Context, req llm.CompletionRequest) (llm.Message, string, llm.Usage, error) {
 	return accumulateStreamForTest(ctx, p.Stream, req)
 }
 
@@ -259,7 +259,7 @@ func TestTaskLLMRetriesClaudeRefusal(t *testing.T) {
 		{"uncommitted", []llm.StreamEvent{{Type: llm.SEMessageStart}}, 2},
 		{"committed", []llm.StreamEvent{{Type: llm.SEMessageStart}, {Type: llm.SETextDelta, Text: "Sure, the first step is"}}, 1},
 	} {
-		provider := &refusingProvider{before: c.before, err: refusal}
+		provider := &waitRefusingProvider{before: c.before, err: refusal}
 		exhausts := 0
 		hooks := taskLLMStreamHooks{
 			current: func(ctx context.Context) (taskLLMSelection, error) {
