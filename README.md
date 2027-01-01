@@ -4,7 +4,7 @@
 
 # ARTEX
 
-[English](README.md) · [Bahasa Indonesia](docs/i18n/README.id.md) · [Deutsch](docs/i18n/README.de.md) · [简体中文](docs/i18n/README.zh-CN.md)
+[English](README.md) · [Bahasa Indonesia](docs/i18n/README.id.md) · [Deutsch](docs/i18n/README.de.md) · [简体中文](docs/i18n/README.zh-CN.md) · [Tiếng Việt](docs/i18n/README.vi.md)
 
 **Self-hosted autonomous penetration testing that keeps its receipts.**
 

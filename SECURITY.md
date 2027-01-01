@@ -1,6 +1,6 @@
 # Security Policy
 
-[English](SECURITY.md) · [Deutsch](docs/i18n/SECURITY.de.md) · [日本語](docs/i18n/SECURITY.ja.md) · [Русский](docs/i18n/SECURITY.ru.md) · [简体中文](docs/i18n/SECURITY.zh-CN.md)
+[English](SECURITY.md) · [Deutsch](docs/i18n/SECURITY.de.md) · [日本語](docs/i18n/SECURITY.ja.md) · [Русский](docs/i18n/SECURITY.ru.md) · [简体中文](docs/i18n/SECURITY.zh-CN.md) · [Tiếng Việt](docs/i18n/SECURITY.vi.md)
 
 ## Supported Versions
 
@@ -16,7 +16,7 @@ Notes:
 
 **Do not open a public issue for a security vulnerability.**
 
-Sign in to GitHub and use the [private vulnerability report form](https://github.com/BaaRai/ARTEX/security/advisories/new). You can also reach it from the repository's **Security and quality** tab under **Advisories** → **Report a vulnerability**. This is the only reporting channel.
+Sign in to GitHub and use the [private vulnerability report form](https://github.com/konanguyen/ARTEX/security/advisories/new). You can also reach it from the repository's **Security and quality** tab under **Advisories** → **Report a vulnerability**. This is the only reporting channel.
 
 Please include:
 - A description of the vulnerability and its expected impact.

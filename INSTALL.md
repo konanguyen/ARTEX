@@ -1,6 +1,6 @@
 # Install ARTEX
 
-[English](INSTALL.md) · [Bahasa Indonesia](docs/i18n/INSTALL.id.md) · [Deutsch](docs/i18n/INSTALL.de.md) · [日本語](docs/i18n/INSTALL.ja.md) · [Русский](docs/i18n/INSTALL.ru.md) · [简体中文](docs/i18n/INSTALL.zh-CN.md)
+[English](INSTALL.md) · [Bahasa Indonesia](docs/i18n/INSTALL.id.md) · [Deutsch](docs/i18n/INSTALL.de.md) · [日本語](docs/i18n/INSTALL.ja.md) · [Русский](docs/i18n/INSTALL.ru.md) · [简体中文](docs/i18n/INSTALL.zh-CN.md) · [Tiếng Việt](docs/i18n/INSTALL.vi.md)
 
 ARTEX is self-hosted. The supported setup is Docker Compose, which starts ARTEX and PostgreSQL
 together. You need an LLM API key for exploration, but the console starts without one and you can
@@ -32,7 +32,7 @@ add it later in the UI.
 ## Option 1: one-click script, recommended
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
@@ -50,7 +50,7 @@ docker compose logs artex | grep "Setup token"
 ## Option 2: Docker Compose manual
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/konanguyen/ARTEX.git
 cd ARTEX
 [ -f .env ] || cp .env.example .env   # set POSTGRES_PASSWORD, optionally an LLM key
 # set ARTEX_RUNNER_TOKEN too: Compose refuses to start while it is empty
@@ -268,7 +268,7 @@ does not reset an existing password.
 
 ### The GHCR image cannot be pulled
 
-`ghcr.io/baarai/artex:0.7.3` pulls without GHCR credentials. A `denied` error means the tag is
+`ghcr.io/konanguyen/artex:<tag>` pulls without GHCR credentials when public. A `denied` error means the tag is
 misspelled or predates the first publish: set `ARTEX_IMAGE_TAG` to a published tag (`0.7.3` or
 `latest`), or use the checkout build in [Option 2](#option-2-docker-compose-manual).
 
