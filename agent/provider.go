@@ -168,6 +168,11 @@ const FormatBedrockGateway llm.Format = "bedrock-gateway"
 // `claude setup-token` token (required); it has no base URL.
 const FormatClaudeOAuth llm.Format = "claude-oauth"
 
+// FormatOpenAICodex speaks the Responses API against the ChatGPT-subscription
+// backend (chatgpt.com/backend-api/codex), authenticated with OAuth tokens
+// from "Sign in with ChatGPT" instead of an API key.
+const FormatOpenAICodex llm.Format = "openai-codex"
+
 // DefaultOllamaBaseURL is the base of Ollama's OpenAI-compatible endpoint the
 // provider appends /chat/completions to. Must never end up empty: with an
 // empty BaseURL, the SDK would fall back to OpenAI's public endpoint.
@@ -389,6 +394,14 @@ func ConfigFrom(provider, model, baseURL, apiKey, proxy string) Config {
 		if c.Model == "" {
 			c.Model = defaultClaudeOAuthModel
 		}
+	case "openai-codex":
+		c.Format = FormatOpenAICodex
+		if strings.TrimSpace(c.BaseURL) == "" {
+			c.BaseURL = "https://chatgpt.com/backend-api/codex"
+		}
+		if c.Model == "" {
+			c.Model = defaultOpenAICodexModel
+		}
 	default:
 		c.Format = llm.FormatAnthropic
 		// provider appends "/v1/messages".
@@ -425,6 +438,8 @@ func (c Config) Provider() string {
 		return "bedrock-gateway"
 	case FormatClaudeOAuth:
 		return "claude-oauth"
+	case FormatOpenAICodex:
+		return "openai-codex"
 	}
 	return "anthropic"
 }
@@ -548,6 +563,9 @@ func (c Config) NewProvider() (llm.Provider, error) {
 	lc.EmptyResponseInterval = c.Retry.EmptyInterval
 	if c.RatePerSecond > 0 || c.RatePerMinute > 0 {
 		lc.RateLimit = &llm.RateLimit{PerSecond: c.RatePerSecond, PerMinute: c.RatePerMinute}
+	}
+	if c.Format == FormatOpenAICodex {
+		return newOpenAICodexProvider(c, client, lc)
 	}
 	if c.Options == (llmpolicy.Options{}) {
 		return llm.NewProvider(lc)

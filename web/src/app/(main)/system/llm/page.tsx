@@ -48,6 +48,7 @@ import { cn } from "@/lib/utils";
 
 import { CachePolicyPreview } from "./_components/cache-policy-preview";
 import { ModelCatalog, ProfileWindowHint } from "./_components/model-catalog";
+import { ChatGPTSignIn } from "./chatgpt-signin";
 import { ProfileRetryFields, RetryPolicyPanel, ZERO_OVERRIDE } from "./_components/retry";
 import { initialLLMPageState, llmPageReducer } from "./_state/llm-page.reducer";
 import { catalogNeedsBaseUrl, profileWindow, suggestedBaseUrlFor } from "./_state/model-catalog";
@@ -104,6 +105,7 @@ const OLLAMA_DEFAULT_BASE_URL = "http://127.0.0.1:11434/v1";
 // claude-oauth defaults, mirrored from agent/claude_bridge.go (applied server-side when left empty).
 const CLAUDE_OAUTH_DEFAULT_MODEL = "opus";
 const CLAUDE_OAUTH_DEFAULT_EFFORT = "high";
+const OPENAI_CODEX_DEFAULT_MODEL = "gpt-5-codex";
 const NO_TOKEN_HINT = t("No token saved: this profile cannot be called until a CLAUDE_CODE_OAUTH_TOKEN is saved.");
 const EFFORT_LEVELS: { value: string; label: string }[] = [
   { value: UNSET, label: t("Not sent (default)") },
@@ -131,6 +133,13 @@ function healthOf(p: LLMProfile, m?: LLMPoolMember): Health {
       label: t("No token configured"),
       cls: "border-muted-foreground/40 text-muted-foreground",
       hint: NO_TOKEN_HINT,
+    };
+  }
+  if (!p.api_key_hint && p.format === "openai-codex") {
+    return {
+      label: t("Not signed in"),
+      cls: "border-muted-foreground/40 text-muted-foreground",
+      hint: t("Sign in with ChatGPT to use this profile."),
     };
   }
   if (!p.api_key_hint && p.format !== "ollama") {
@@ -382,7 +391,8 @@ function profileFormOf(profile: LLMProfile | null): ProfileForm {
       profile?.format === "openai-responses" ||
       profile?.format === "ollama" ||
       profile?.format === "bedrock-gateway" ||
-      profile?.format === "claude-oauth"
+      profile?.format === "claude-oauth" ||
+      profile?.format === "openai-codex"
         ? profile.format
         : "anthropic",
     // UI-only preset, never stored: re-derived from the saved base URL when a profile reopens.
@@ -391,6 +401,7 @@ function profileFormOf(profile: LLMProfile | null): ProfileForm {
     baseUrl: profile?.base_url ?? "",
     proxy: profile?.proxy ?? "",
     apiKey: "",
+    oauthState: "",
     rps: String(profile?.rate_per_second ?? 0),
     rpm: String(profile?.rate_per_minute ?? 0),
     cw: String(profile?.context_window_k ?? 0),
@@ -462,6 +473,7 @@ function ProfileSheet({
     baseUrl,
     proxy,
     apiKey,
+    oauthState = "",
     rps,
     rpm,
     prices,
@@ -607,6 +619,7 @@ function ProfileSheet({
         },
         requestExtraBody,
         timeout,
+        oauthState,
       ),
     onSuccess: (r, { revision, timeout }) => {
       if (revision !== activeRoute.current || timeout !== activeTimeout.current) return;
@@ -652,6 +665,10 @@ function ProfileSheet({
     if (testing) return;
     if (missingBaseUrl) {
       toast.error(t("A custom endpoint needs a base URL"));
+      return;
+    }
+    if (format === "openai-codex" && !oauthState && !(profile && profile.format === "openai-codex")) {
+      toast.error(t("Please sign in with ChatGPT first"));
       return;
     }
     const requestExtraBody = extraBodyForRequest();
@@ -718,6 +735,10 @@ function ProfileSheet({
       toast.error(t("A custom endpoint needs a base URL"));
       return;
     }
+    if (format === "openai-codex" && !oauthState && !(profile && profile.format === "openai-codex")) {
+      toast.error(t("Please sign in with ChatGPT first"));
+      return;
+    }
     if (saveDisabled) return;
     const requestExtraBody = extraBodyForRequest();
     if (requestExtraBody === null) return;
@@ -756,6 +777,7 @@ function ProfileSheet({
       session_recovery_mode: sessionRecoveryMode,
       prompt_cache_key_mode: promptCacheKeyMode,
       retry,
+      ...(format === "openai-codex" && oauthState ? { oauth_state: oauthState } : {}),
     });
   }
 
@@ -779,6 +801,8 @@ function ProfileSheet({
   } else if (format === "claude-oauth") {
     // The default when left empty; a CLI alias (opus, sonnet, haiku) or another full model ID works too.
     modelPlaceholder = CLAUDE_OAUTH_DEFAULT_MODEL;
+  } else if (format === "openai-codex") {
+    modelPlaceholder = OPENAI_CODEX_DEFAULT_MODEL;
   } else if (keyHint) {
     keyPlaceholder = t("Set ({hint}); leave empty to keep it", { hint: keyHint });
   }
@@ -853,9 +877,8 @@ function ProfileSheet({
             </p>
           </div>
 
-          {/* claude-oauth sends no HTTP request of ours: session routing and the prompt
-              cache key cannot apply to it, so their controls are hidden. */}
-          {format !== "claude-oauth" && (
+          {/* claude-oauth and openai-codex send no session routing or prompt cache key of ours, so their controls are hidden. */}
+          {format !== "claude-oauth" && format !== "openai-codex" && (
             <>
               <div className="grid gap-2">
                 <Label htmlFor="p-session-header-mode">{t("Session routing header")}</Label>
@@ -1300,8 +1323,15 @@ function ProfileSheet({
                     patch.model = model || CLAUDE_OAUTH_DEFAULT_MODEL;
                     patch.effort = effort === UNSET ? CLAUDE_OAUTH_DEFAULT_EFFORT : effort;
                   }
-                  // A token and an API key never carry over to the other kind of profile.
+                  if (isNew && next === "openai-codex") {
+                    patch.model = model || OPENAI_CODEX_DEFAULT_MODEL;
+                  }
+                  // A token/OAuth session and an API key never carry over to another kind of profile.
                   if ((next === "claude-oauth") !== (format === "claude-oauth")) patch.apiKey = "";
+                  if ((next === "openai-codex") !== (format === "openai-codex")) {
+                    patch.apiKey = "";
+                    patch.oauthState = "";
+                  }
                   dispatch({ type: "formFieldChanged", patch });
                 }}
               >
@@ -1316,6 +1346,7 @@ function ProfileSheet({
                   <SelectItem value="ollama">{t("Ollama (local, no key needed)")}</SelectItem>
                   <SelectItem value="bedrock-gateway">Bedrock gateway</SelectItem>
                   <SelectItem value="claude-oauth">Claude OAuth</SelectItem>
+                  <SelectItem value="openai-codex">{t("OpenAI (ChatGPT subscription)")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1331,7 +1362,7 @@ function ProfileSheet({
                 value={model}
                 onChange={(e) => dispatch({ type: "formFieldChanged", patch: { model: e.target.value } })}
               />
-              {format !== "claude-oauth" && (
+              {format !== "claude-oauth" && format !== "openai-codex" && (
                 <ModelCatalog onPick={(preset) => dispatch({ type: "catalogPicked", preset, isNew })} />
               )}
               {/* Modal popovers own their scroll lock outside the sheet's portal. */}
@@ -1342,7 +1373,7 @@ function ProfileSheet({
                     variant="outline"
                     size="icon"
                     className="shrink-0"
-                    disabled={loadingModels || format === "bedrock-gateway"}
+                    disabled={loadingModels || format === "bedrock-gateway" || format === "openai-codex"}
                     onClick={() => loadModels()}
                     title={t("Load available models from the API")}
                   >
@@ -1419,7 +1450,7 @@ function ProfileSheet({
             <ProfileWindowHint info={windowInfo} onUse={() => dispatch({ type: "useSuggestedContext" })} />
           </div>
 
-          {format !== "claude-oauth" && (
+          {format !== "claude-oauth" && format !== "openai-codex" && (
             <div className="grid gap-2">
               <Label htmlFor="p-base-url">{baseLabel}</Label>
               <Input
@@ -1454,7 +1485,12 @@ function ProfileSheet({
             </div>
           )}
 
-          {format === "claude-oauth" ? (
+          {format === "openai-codex" ? (
+            <ChatGPTSignIn
+              savedHint={profile?.format === "openai-codex" ? keyHint : undefined}
+              onSignedIn={(st) => setField({ oauthState: st })}
+            />
+          ) : format === "claude-oauth" ? (
             <div className="grid gap-2">
               <Label htmlFor="p-oauth-token">CLAUDE_CODE_OAUTH_TOKEN</Label>
               <Input

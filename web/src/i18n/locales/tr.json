@@ -3277,5 +3277,22 @@
   "Saved SearXNG URL": "SearXNG URL kaydedildi",
   "SearXNG (self-hosted)": "SearXNG (kendi sunucunuz)",
   "SearXNG Base URL": "SearXNG Temel URL",
-  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "JSON biçimi etkinleştirilmiş kendi barındırdığınız SearXNG örneğine doğrudan bağlanır."
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "JSON biçimi etkinleştirilmiş kendi barındırdığınız SearXNG örneğine doğrudan bağlanır.",
+  "Signed in to ChatGPT: {label}": "ChatGPT'ye giriş yapıldı: {label}",
+  "ChatGPT sign-in failed: {msg}": "ChatGPT girişi başarısız: {msg}",
+  "Pop-up blocked — allow pop-ups for this site and try again.": "Açılır pencere engellendi — bu site için açılır pencerelere izin verip tekrar deneyin.",
+  "ChatGPT account": "ChatGPT hesabı",
+  "Use your ChatGPT Plus / Pro / Team subscription instead of an API key. Opens OpenAI login in a new tab.": "API anahtarı yerine ChatGPT Plus / Pro / Team aboneliğinizi kullanın. Yeni sekmede OpenAI girişini açar.",
+  "Signed in as {label} — save to apply": "{label} olarak giriş yapıldı — uygulamak için kaydedin",
+  "Signed in: {label}": "Giriş yapıldı: {label}",
+  "Not signed in": "Giriş yapılmadı",
+  "Complete sign-in in the new browser tab…": "Yeni tarayıcı sekmesinde girişi tamamlayın…",
+  "Auto-redirect unavailable here ({msg}). Paste the URL after signing in.": "Burada otomatik yönlendirme kullanılamıyor ({msg}). Giriş yaptıktan sonra URL'yi yapıştırın.",
+  "Tab shows \"can't connect to localhost\"? Copy the full URL from its address bar and paste it here.": "Sekme \"can't connect to localhost\" mı gösteriyor? Adres çubuğundaki tam URL'yi kopyalayıp buraya yapıştırın.",
+  "Submit": "Gönder",
+  "Sign in again": "Tekrar giriş yap",
+  "Sign in with ChatGPT": "ChatGPT ile giriş yap",
+  "Sign in with ChatGPT to use this profile.": "Bu profili kullanmak için ChatGPT ile giriş yapın.",
+  "Please sign in with ChatGPT first": "Lütfen önce ChatGPT ile giriş yapın",
+  "OpenAI (ChatGPT subscription)": "OpenAI (ChatGPT aboneliği)"
 }

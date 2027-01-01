@@ -260,6 +260,9 @@ func (c Config) CachePolicy() (llmpolicy.Policy, error) {
 		// prompt cache key of ours is ever sent.
 		return llmpolicy.Policy{Platform: "claude-oauth", HeaderSource: llmpolicy.Off, CacheKeySource: llmpolicy.Off}, nil
 	}
+	if c.Format == FormatOpenAICodex {
+		return llmpolicy.Policy{Platform: "openai-codex", HeaderSource: llmpolicy.Off, CacheKeySource: llmpolicy.Off}, nil
+	}
 	format, base := c.Format, c.BaseURL
 	if format == FormatOllama {
 		format = llm.FormatOpenAI

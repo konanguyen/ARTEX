@@ -3277,5 +3277,22 @@
   "Saved SearXNG URL": "已儲存 SearXNG URL",
   "SearXNG (self-hosted)": "SearXNG（自託管）",
   "SearXNG Base URL": "SearXNG 基礎 URL",
-  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "直接連線至已啟用 JSON 格式的自託管 SearXNG 執行個體。"
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "直接連線至已啟用 JSON 格式的自託管 SearXNG 執行個體。",
+  "Signed in to ChatGPT: {label}": "已登入 ChatGPT：{label}",
+  "ChatGPT sign-in failed: {msg}": "ChatGPT 登入失敗：{msg}",
+  "Pop-up blocked — allow pop-ups for this site and try again.": "瀏覽器封鎖了新分頁——請允許本站彈出視窗後重試。",
+  "ChatGPT account": "ChatGPT 帳號",
+  "Use your ChatGPT Plus / Pro / Team subscription instead of an API key. Opens OpenAI login in a new tab.": "使用你的 ChatGPT Plus / Pro / Team 訂閱代替 API Key。點擊登入會在新分頁開啟 OpenAI 登入頁。",
+  "Signed in as {label} — save to apply": "已登入 {label}——儲存後生效",
+  "Signed in: {label}": "已登入：{label}",
+  "Not signed in": "未登入",
+  "Complete sign-in in the new browser tab…": "請在瀏覽器新分頁中完成登入…",
+  "Auto-redirect unavailable here ({msg}). Paste the URL after signing in.": "此環境無法自動回跳（{msg}）。登入後請貼上網址。",
+  "Tab shows \"can't connect to localhost\"? Copy the full URL from its address bar and paste it here.": "分頁顯示「無法連線 localhost」？複製其網址列中的完整網址並貼到這裡。",
+  "Submit": "送出",
+  "Sign in again": "重新登入",
+  "Sign in with ChatGPT": "使用 ChatGPT 登入",
+  "Sign in with ChatGPT to use this profile.": "請先使用 ChatGPT 登入以使用此設定檔。",
+  "Please sign in with ChatGPT first": "請先使用 ChatGPT 登入",
+  "OpenAI (ChatGPT subscription)": "OpenAI（ChatGPT 訂閱）"
 }

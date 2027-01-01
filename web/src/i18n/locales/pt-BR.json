@@ -3277,5 +3277,22 @@
   "Saved SearXNG URL": "URL do SearXNG salva",
   "SearXNG (self-hosted)": "SearXNG (auto-hospedado)",
   "SearXNG Base URL": "URL base do SearXNG",
-  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Conecta-se diretamente à sua instância auto-hospedada do SearXNG com formato JSON habilitado."
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Conecta-se diretamente à sua instância auto-hospedada do SearXNG com formato JSON habilitado.",
+  "Signed in to ChatGPT: {label}": "Conectado ao ChatGPT: {label}",
+  "ChatGPT sign-in failed: {msg}": "Falha ao entrar no ChatGPT: {msg}",
+  "Pop-up blocked — allow pop-ups for this site and try again.": "Pop-up bloqueado — permita pop-ups para este site e tente novamente.",
+  "ChatGPT account": "Conta do ChatGPT",
+  "Use your ChatGPT Plus / Pro / Team subscription instead of an API key. Opens OpenAI login in a new tab.": "Use sua assinatura ChatGPT Plus / Pro / Team em vez de uma chave de API. Abre o login da OpenAI em uma nova aba.",
+  "Signed in as {label} — save to apply": "Conectado como {label} — salve para aplicar",
+  "Signed in: {label}": "Conectado: {label}",
+  "Not signed in": "Não conectado",
+  "Complete sign-in in the new browser tab…": "Conclua o login na nova aba do navegador…",
+  "Auto-redirect unavailable here ({msg}). Paste the URL after signing in.": "Redirecionamento automático indisponível aqui ({msg}). Cole a URL após entrar.",
+  "Tab shows \"can't connect to localhost\"? Copy the full URL from its address bar and paste it here.": "A aba mostra \"can't connect to localhost\"? Copie a URL completa da barra de endereço e cole aqui.",
+  "Submit": "Enviar",
+  "Sign in again": "Entrar novamente",
+  "Sign in with ChatGPT": "Entrar com ChatGPT",
+  "Sign in with ChatGPT to use this profile.": "Entre com o ChatGPT para usar este perfil.",
+  "Please sign in with ChatGPT first": "Entre com o ChatGPT primeiro",
+  "OpenAI (ChatGPT subscription)": "OpenAI (assinatura ChatGPT)"
 }

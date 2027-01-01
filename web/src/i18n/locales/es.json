@@ -3277,5 +3277,22 @@
   "Saved SearXNG URL": "URL de SearXNG guardada",
   "SearXNG (self-hosted)": "SearXNG (autoalojado)",
   "SearXNG Base URL": "URL base de SearXNG",
-  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Se conecta directamente a tu instancia autoalojada de SearXNG con formato JSON habilitado."
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Se conecta directamente a tu instancia autoalojada de SearXNG con formato JSON habilitado.",
+  "Signed in to ChatGPT: {label}": "Sesión iniciada en ChatGPT: {label}",
+  "ChatGPT sign-in failed: {msg}": "Error al iniciar sesión en ChatGPT: {msg}",
+  "Pop-up blocked — allow pop-ups for this site and try again.": "Ventana emergente bloqueada — permite las ventanas emergentes para este sitio e inténtalo de nuevo.",
+  "ChatGPT account": "Cuenta de ChatGPT",
+  "Use your ChatGPT Plus / Pro / Team subscription instead of an API key. Opens OpenAI login in a new tab.": "Usa tu suscripción de ChatGPT Plus / Pro / Team en lugar de una clave API. Abre el inicio de sesión de OpenAI en una nueva pestaña.",
+  "Signed in as {label} — save to apply": "Sesión iniciada como {label} — guarda para aplicar",
+  "Signed in: {label}": "Sesión iniciada: {label}",
+  "Not signed in": "Sin sesión iniciada",
+  "Complete sign-in in the new browser tab…": "Completa el inicio de sesión en la nueva pestaña del navegador…",
+  "Auto-redirect unavailable here ({msg}). Paste the URL after signing in.": "Redirección automática no disponible aquí ({msg}). Pega la URL tras iniciar sesión.",
+  "Tab shows \"can't connect to localhost\"? Copy the full URL from its address bar and paste it here.": "¿La pestaña muestra \"can't connect to localhost\"? Copia la URL completa de su barra de direcciones y pégala aquí.",
+  "Submit": "Enviar",
+  "Sign in again": "Iniciar sesión de nuevo",
+  "Sign in with ChatGPT": "Iniciar sesión con ChatGPT",
+  "Sign in with ChatGPT to use this profile.": "Inicia sesión con ChatGPT para usar este perfil.",
+  "Please sign in with ChatGPT first": "Inicia sesión con ChatGPT primero",
+  "OpenAI (ChatGPT subscription)": "OpenAI (suscripción de ChatGPT)"
 }

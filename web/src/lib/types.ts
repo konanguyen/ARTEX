@@ -1351,10 +1351,17 @@ export interface LLMModelLimits {
   max_output_tokens?: number;
 }
 
+export interface CodexAuthStatus {
+  status: "pending" | "done" | "error";
+  email?: string;
+  plan?: string;
+  error?: string;
+}
+
 export interface LLMProfile {
   id: string;
   name: string;
-  format: "openai" | "anthropic" | "openai-responses" | "ollama" | "bedrock-gateway" | "claude-oauth";
+  format: "openai" | "anthropic" | "openai-responses" | "ollama" | "bedrock-gateway" | "claude-oauth" | "openai-codex";
   base_url?: string;
   proxy?: string;
   model: string;

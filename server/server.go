@@ -35,6 +35,7 @@ import (
 	"github.com/Autumn-27/artex/llmpolicy"
 	"github.com/Autumn-27/artex/llmpool"
 	"github.com/Autumn-27/artex/llmrec"
+	"github.com/Autumn-27/artex/openaiauth"
 	"github.com/Autumn-27/artex/report"
 	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/artex/server/perm"
@@ -158,6 +159,7 @@ type Server struct {
 	llmHealthProfileID int64
 	llmOn              bool
 	llmProf            string // active LLM profile name (for llmrec tagging)
+	codexLogin         *openaiauth.LoginManager
 
 	// chatBusy guards the per-task main-agent run: the chat handler launches the
 	// agent on the server's background ctx (not the request ctx) and returns
@@ -333,6 +335,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		})
 	}
 	s.initSetupToken()
+	s.initCodexAuth()
 	s.loadPasswordVersion()
 	s.initSideQuestions()
 	s.startChunkUploadReaper()
@@ -1602,6 +1605,10 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "GET /api/llm/pool", perm.Authenticated, s.pgLLMPoolStatus)
 	s.handle(mux, "POST /api/llm/pool/reset", perm.Authenticated, s.pgLLMPoolReset)
 	s.handle(mux, "POST /api/llm/models", perm.Authenticated, s.pgListModels)
+	// ChatGPT subscription OAuth ("Sign in with ChatGPT" for openai-codex profiles)
+	s.handle(mux, "POST /api/llm/oauth/openai/start", perm.Authenticated, s.codexAuthStart)
+	s.handle(mux, "GET /api/llm/oauth/openai/status", perm.Authenticated, s.codexAuthStatus)
+	s.handle(mux, "POST /api/llm/oauth/openai/complete", perm.Authenticated, s.codexAuthComplete)
 
 	// interception rule management
 	s.handle(mux, "GET /api/intercept/rules", perm.Authenticated, s.interceptListRules)
@@ -2255,6 +2262,7 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 		SessionHeaderMode     *string `json:"session_header_mode"`
 		SessionRecoveryMode   *string `json:"session_recovery_mode"`
 		PromptCacheKeyMode    *string `json:"prompt_cache_key_mode"`
+		OAuthState            string  `json:"oauth_state"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, 400, err.Error())
@@ -2312,6 +2320,14 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 			req.ReasoningEffort = stored.ReasoningEffort
 		}
 	}
+	if req.Provider == "openai-codex" {
+		req.APIKey = ""
+		if req.OAuthState != "" {
+			if c, ok := s.codexLogin.Peek(req.OAuthState); ok {
+				req.APIKey = c.JSON()
+			}
+		}
+	}
 	cfg := agent.ConfigFrom(req.Provider, req.Model, req.BaseURL, req.APIKey, req.Proxy)
 	// mirror production: send the SAME thinking params so a provider that rejects the
 	// reasoning_effort/thinking field fails the test too (no false "test ok, run 400").
@@ -2353,6 +2369,10 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 	key, opts, affinityErr := resolveAffinityInput(affinityInput{req.SessionHeaderKey, req.SessionHeaderMode, req.SessionRecoveryMode, req.PromptCacheKeyMode}, stored)
 	if cfg.Format == agent.FormatClaudeOAuth {
 		key, opts = claudeOAuthAffinity()
+		affinityErr = nil
+	}
+	if cfg.Format == agent.FormatOpenAICodex {
+		key, opts = "", llmpolicy.Options{SessionHeaderMode: llmpolicy.Off, SessionRecoveryMode: llmpolicy.Off, PromptCacheKeyMode: llmpolicy.Off}
 		affinityErr = nil
 	}
 	if affinityErr != nil {
@@ -2421,6 +2441,10 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if cfg.APIKey == "" {
+			if cfg.Format == agent.FormatOpenAICodex {
+				writeJSON(w, 200, map[string]any{"ok": false, "error": "Sign in with ChatGPT first"})
+				return
+			}
 			msg := "no API key provided"
 			if withheld {
 				msg = "no API key provided: the saved key is only sent through its saved endpoint and proxy; enter the key to test a different base URL, provider, or proxy"

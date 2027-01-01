@@ -3277,5 +3277,22 @@
   "Saved SearXNG URL": "Đã lưu URL SearXNG",
   "SearXNG (self-hosted)": "SearXNG (self-hosted)",
   "SearXNG Base URL": "Base URL của SearXNG",
-  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Kết nối trực tiếp tới instance SearXNG self-hosted của bạn đã bật định dạng JSON."
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Kết nối trực tiếp tới instance SearXNG self-hosted của bạn đã bật định dạng JSON.",
+  "Signed in to ChatGPT: {label}": "Đã đăng nhập ChatGPT: {label}",
+  "ChatGPT sign-in failed: {msg}": "Đăng nhập ChatGPT thất bại: {msg}",
+  "Pop-up blocked — allow pop-ups for this site and try again.": "Pop-up bị chặn — hãy cho phép pop-up cho trang này và thử lại.",
+  "ChatGPT account": "Tài khoản ChatGPT",
+  "Use your ChatGPT Plus / Pro / Team subscription instead of an API key. Opens OpenAI login in a new tab.": "Sử dụng gói ChatGPT Plus / Pro / Team thay cho API key. Mở trang đăng nhập OpenAI trong tab mới.",
+  "Signed in as {label} — save to apply": "Đã đăng nhập {label} — lưu để áp dụng",
+  "Signed in: {label}": "Đã đăng nhập: {label}",
+  "Not signed in": "Chưa đăng nhập",
+  "Complete sign-in in the new browser tab…": "Hoàn tất đăng nhập trong tab trình duyệt mới…",
+  "Auto-redirect unavailable here ({msg}). Paste the URL after signing in.": "Không thể tự động chuyển hướng tại đây ({msg}). Hãy dán URL sau khi đăng nhập.",
+  "Tab shows \"can't connect to localhost\"? Copy the full URL from its address bar and paste it here.": "Tab báo \"can't connect to localhost\"? Hãy sao chép toàn bộ URL từ thanh địa chỉ và dán vào đây.",
+  "Submit": "Gửi",
+  "Sign in again": "Đăng nhập lại",
+  "Sign in with ChatGPT": "Đăng nhập bằng ChatGPT",
+  "Sign in with ChatGPT to use this profile.": "Đăng nhập bằng ChatGPT để sử dụng profile này.",
+  "Please sign in with ChatGPT first": "Vui lòng đăng nhập bằng ChatGPT trước",
+  "OpenAI (ChatGPT subscription)": "OpenAI (gói ChatGPT)"
 }

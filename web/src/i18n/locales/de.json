@@ -3277,5 +3277,22 @@
   "Saved SearXNG URL": "SearXNG-URL gespeichert",
   "SearXNG (self-hosted)": "SearXNG (selbst gehostet)",
   "SearXNG Base URL": "SearXNG-Basis-URL",
-  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Verbindet sich direkt mit Ihrer selbst gehosteten SearXNG-Instanz mit aktiviertem JSON-Format."
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Verbindet sich direkt mit Ihrer selbst gehosteten SearXNG-Instanz mit aktiviertem JSON-Format.",
+  "Signed in to ChatGPT: {label}": "Bei ChatGPT angemeldet: {label}",
+  "ChatGPT sign-in failed: {msg}": "ChatGPT-Anmeldung fehlgeschlagen: {msg}",
+  "Pop-up blocked — allow pop-ups for this site and try again.": "Pop-up blockiert — Pop-ups für diese Website erlauben und erneut versuchen.",
+  "ChatGPT account": "ChatGPT-Konto",
+  "Use your ChatGPT Plus / Pro / Team subscription instead of an API key. Opens OpenAI login in a new tab.": "Verwende dein ChatGPT Plus / Pro / Team-Abo statt eines API-Keys. Öffnet die OpenAI-Anmeldung in einem neuen Tab.",
+  "Signed in as {label} — save to apply": "Angemeldet als {label} — zum Übernehmen speichern",
+  "Signed in: {label}": "Angemeldet: {label}",
+  "Not signed in": "Nicht angemeldet",
+  "Complete sign-in in the new browser tab…": "Schließe die Anmeldung im neuen Browser-Tab ab…",
+  "Auto-redirect unavailable here ({msg}). Paste the URL after signing in.": "Automatische Weiterleitung hier nicht verfügbar ({msg}). URL nach der Anmeldung einfügen.",
+  "Tab shows \"can't connect to localhost\"? Copy the full URL from its address bar and paste it here.": "Der Tab zeigt \"can't connect to localhost\"? Kopiere die vollständige URL aus der Adressleiste und füge sie hier ein.",
+  "Submit": "Absenden",
+  "Sign in again": "Erneut anmelden",
+  "Sign in with ChatGPT": "Mit ChatGPT anmelden",
+  "Sign in with ChatGPT to use this profile.": "Melde dich mit ChatGPT an, um dieses Profil zu verwenden.",
+  "Please sign in with ChatGPT first": "Bitte melde dich zuerst mit ChatGPT an",
+  "OpenAI (ChatGPT subscription)": "OpenAI (ChatGPT-Abonnement)"
 }

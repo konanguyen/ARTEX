@@ -2437,6 +2437,7 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 		PriceOutputPerM     *float64 `json:"price_output_per_m"`
 		PriceCacheReadPerM  *float64 `json:"price_cache_read_per_m"`
 		PriceCacheWritePerM *float64 `json:"price_cache_write_per_m"`
+		OAuthState          string   `json:"oauth_state"`
 	}
 	if err := decode(w, r, &body); err != nil {
 		writeErr(w, 400, err.Error())
@@ -2444,6 +2445,20 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	p := body.LLMProfile
 	p.APIKey = body.APIKey
+	if p.Format == "openai-codex" {
+		p.APIKey = "" // only a server-side sign-in credential is accepted
+		if body.OAuthState != "" {
+			cred, hint, ok := s.codexCredentialFor(body.OAuthState)
+			if !ok {
+				writeErr(w, 400, "ChatGPT sign-in not finished or expired — sign in again")
+				return
+			}
+			p.APIKey, p.APIKeyHint = cred, hint
+		} else if p.ID == 0 {
+			writeErr(w, 400, "Sign in with ChatGPT before saving this profile")
+			return
+		}
+	}
 	var stored *db.LLMProfile
 	if p.ID != 0 {
 		var err error
@@ -2501,6 +2516,20 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 	// A blank api_key keeps the stored key (db.SaveProfile). That key may only
 	// stay with the provider, endpoint and proxy it was saved for, whatever the
 	// format: a changed route needs the key entered again.
+	if stored != nil && stored.Format == "openai-codex" && p.Format != "openai-codex" && strings.TrimSpace(p.APIKey) == "" {
+		writeErr(w, 400, "enter an API key for the new format")
+		return
+	}
+	if p.Format == "openai-codex" && p.APIKey == "" {
+		if stored == nil || stored.Format != "openai-codex" {
+			writeErr(w, 400, "sign in with ChatGPT before switching this profile to the ChatGPT subscription format")
+			return
+		}
+		p.APIKeyHint = stored.APIKeyHint
+	}
+	if p.Format == "openai-codex" {
+		p.BaseURL = ""
+	}
 	if stored != nil && !sameRoute {
 		if strings.TrimSpace(p.APIKey) == "" {
 			if p.Format == "bedrock-gateway" {
@@ -2512,7 +2541,10 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 			case p.Format == "claude-oauth" && stored.APIKey != "":
 				writeErr(w, 400, "enter the CLAUDE_CODE_OAUTH_TOKEN again when changing the proxy; the saved token is only sent over the route it was saved for")
 				return
-			case p.Format != "claude-oauth" && stored.APIKey != "":
+			case p.Format == "openai-codex" && stored.APIKey != "":
+				writeErr(w, 400, "sign in with ChatGPT again when changing the proxy; the saved credential is only sent over the route it was saved for")
+				return
+			case p.Format != "claude-oauth" && p.Format != "openai-codex" && stored.APIKey != "":
 				writeErr(w, 400, "enter the API key when changing the provider, base URL or proxy; the saved key is only sent over the route it was saved for")
 				return
 			}
@@ -3245,6 +3277,10 @@ func (s *Server) pgListModels(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.TrimSpace(req.Provider) == "bedrock-gateway" {
 		writeJSON(w, 200, map[string]any{"ok": false, "error": "enter the Bedrock model ID manually; this gateway has no model-list endpoint"})
+		return
+	}
+	if strings.TrimSpace(req.Provider) == "openai-codex" {
+		writeJSON(w, 200, map[string]any{"ok": false, "error": "enter the ChatGPT Codex model ID manually (e.g. gpt-5-codex); this backend has no model-list endpoint"})
 		return
 	}
 	var storedProfile *db.LLMProfile

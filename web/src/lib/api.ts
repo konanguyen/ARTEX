@@ -1,4 +1,4 @@
-import type { LLMCachePolicy, LLMPolicyInput } from "@/lib/types";
+import type { CodexAuthStatus, LLMCachePolicy, LLMPolicyInput } from "@/lib/types";
 
 // Real backend client. /api/* is proxied to the Go backend (next.config rewrites).
 // Returns the domain types in lib/types.ts. Shapes match the backend handlers;
@@ -1546,6 +1546,7 @@ export const api = {
     affinity?: Pick<LLMProfile, "session_header_mode" | "session_recovery_mode" | "prompt_cache_key_mode">,
     extra_body?: string, // JSON object merged into OpenAI Responses requests; omitted = use the stored profile's value
     request_timeout_seconds?: number, // 0 = inherit server limits, -1 = no timeout; omitted = use the stored profile's value
+    oauth_state = "", // openai-codex: finished ChatGPT sign-in to test
   ) =>
     // reply = the model's actual reply (truncated); the backend marks a profile that replies with nothing as failed
     post<{
@@ -1573,6 +1574,7 @@ export const api = {
       ...affinity,
       extra_body,
       request_timeout_seconds,
+      oauth_state,
     }),
   llmProfiles: () => get<{ profiles: LLMProfile[] }>("/llm/profiles").then((r) => arr(r.profiles)),
   saveLLMProfile: (p: {
@@ -1608,7 +1610,15 @@ export const api = {
     custom_headers?: string; // static Bedrock gateway headers; values are write-only
     clear_custom_headers?: boolean;
     retry?: LLMRetryOverride; // this profile's retry override; all zeros = follow the global retry policy
+    oauth_state?: string; // openai-codex: finished ChatGPT sign-in to store
   }) => post<ProfileReload & { id: number; request_timeout_seconds?: number }>("/llm/profiles", p),
+  // Sign in with ChatGPT (openai-codex profiles)
+  codexAuthStart: () =>
+    post<{ auth_url: string; state: string; redirect_uri: string; listen_error?: string }>("/llm/oauth/openai/start", {}),
+  codexAuthStatus: (state: string) =>
+    get<CodexAuthStatus>(`/llm/oauth/openai/status?state=${encodeURIComponent(state)}`),
+  codexAuthComplete: (state: string, redirect_url: string) =>
+    post<CodexAuthStatus>("/llm/oauth/openai/complete", { state, redirect_url }),
   deleteLLMProfile: (id: string) => del<{ deleted: number }>(`/llm/profiles/${id}`),
   activateLLMProfile: (id: string) => post<ProfileReload & { ok: boolean }>("/llm/profiles/active", { id: Number(id) }),
   reloadActiveLLMProfile: () => post<ProfileReload>("/llm/profiles/reload"),

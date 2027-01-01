@@ -3277,5 +3277,22 @@
   "Saved SearXNG URL": "URL SearXNG disimpan",
   "SearXNG (self-hosted)": "SearXNG (self-hosted)",
   "SearXNG Base URL": "URL Dasar SearXNG",
-  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Terhubung langsung ke instance SearXNG self-hosted Anda dengan format JSON aktif."
+  "Connects directly to your self-hosted SearXNG instance with JSON format enabled.": "Terhubung langsung ke instance SearXNG self-hosted Anda dengan format JSON aktif.",
+  "Signed in to ChatGPT: {label}": "Masuk ke ChatGPT: {label}",
+  "ChatGPT sign-in failed: {msg}": "Gagal masuk ke ChatGPT: {msg}",
+  "Pop-up blocked — allow pop-ups for this site and try again.": "Pop-up diblokir — izinkan pop-up untuk situs ini lalu coba lagi.",
+  "ChatGPT account": "Akun ChatGPT",
+  "Use your ChatGPT Plus / Pro / Team subscription instead of an API key. Opens OpenAI login in a new tab.": "Gunakan langganan ChatGPT Plus / Pro / Team Anda alih-alih kunci API. Membuka login OpenAI di tab baru.",
+  "Signed in as {label} — save to apply": "Masuk sebagai {label} — simpan untuk menerapkan",
+  "Signed in: {label}": "Sudah masuk: {label}",
+  "Not signed in": "Belum masuk",
+  "Complete sign-in in the new browser tab…": "Selesaikan proses masuk di tab browser baru…",
+  "Auto-redirect unavailable here ({msg}). Paste the URL after signing in.": "Pengalihan otomatis tidak tersedia di sini ({msg}). Tempel URL setelah masuk.",
+  "Tab shows \"can't connect to localhost\"? Copy the full URL from its address bar and paste it here.": "Tab menampilkan \"can't connect to localhost\"? Salin URL lengkap dari bilah alamat dan tempel di sini.",
+  "Submit": "Kirim",
+  "Sign in again": "Masuk lagi",
+  "Sign in with ChatGPT": "Masuk dengan ChatGPT",
+  "Sign in with ChatGPT to use this profile.": "Masuk dengan ChatGPT untuk menggunakan profil ini.",
+  "Please sign in with ChatGPT first": "Silakan masuk dengan ChatGPT terlebih dahulu",
+  "OpenAI (ChatGPT subscription)": "OpenAI (langganan ChatGPT)"
 }

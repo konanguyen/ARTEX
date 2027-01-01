@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Autumn-27/artex/llmpolicy"
+	"github.com/Autumn-27/artex/openaiauth"
 )
 
 // ---------- LLM profiles ----------
@@ -280,16 +281,18 @@ func (d *DB) SaveProfile(p *LLMProfile) (int64, error) {
 	// through ConfigFrom trims, so store the trimmed form or the raw value
 	// leaks into paths that assign it directly (the llm/test fallback).
 	p.APIKey = strings.TrimSpace(p.APIKey)
-	if p.Format == "claude-oauth" {
-		// The key is the profile's setup-token; a blank one keeps the saved
-		// token, as for any key. No endpoint is stored, and the Claude CLI makes the requests, so no session
-		// header or cache-key setting applies either.
+	if p.Format == "claude-oauth" || p.Format == "openai-codex" {
+		// The key is the profile's setup-token or OAuth credential JSON; a blank one
+		// keeps the saved token, as for any key. No custom endpoint or session header
+		// applies to these subscription backends.
 		p.BaseURL = ""
 		p.SessionHeaderKey = ""
 		p.Options = llmpolicy.Options{SessionHeaderMode: llmpolicy.Off, SessionRecoveryMode: llmpolicy.Off, PromptCacheKeyMode: llmpolicy.Off}
 	}
-	hint := ""
-	if len(p.APIKey) >= 4 {
+	hint := p.APIKeyHint
+	// openai-codex stores an OAuth credential JSON; the caller supplies a readable
+	// hint (plan · email) — a "last 4 chars" hint would just show `"}`.
+	if len(p.APIKey) >= 4 && p.Format != "openai-codex" {
 		hint = "…" + p.APIKey[len(p.APIKey)-4:]
 	}
 	key, err := sealSecret(colLLMKey, p.APIKey)
@@ -394,6 +397,54 @@ var (
 	ErrLLMProfileReferencesChanged = errors.New("LLM profile references changed while deleting; retry the request")
 	ErrLLMProfileNotFound          = errors.New("LLM profile not found")
 )
+
+// UpdateCodexCredential writes a refreshed ChatGPT OAuth credential back to every
+// openai-codex profile signed in to that account (OpenAI rotates refresh tokens,
+// so a stale copy would stop working).
+func (d *DB) UpdateCodexCredential(accountID, credJSON, hint string) error {
+	rows, err := d.Query(`SELECT id, COALESCE(api_key,'') FROM llm_profiles WHERE format='openai-codex' AND COALESCE(api_key,'') <> ''`)
+	if err != nil {
+		return err
+	}
+	type row struct {
+		id  int64
+		key string
+	}
+	var matches []int64
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.id, &r.key); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		plain, err := openSecret(colLLMKey, r.key)
+		if err != nil {
+			continue
+		}
+		cred, err := openaiauth.ParseCredential(plain)
+		if err == nil && cred.AccountID == accountID {
+			matches = append(matches, r.id)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return err
+	}
+	_ = rows.Close()
+	if len(matches) == 0 {
+		return nil
+	}
+	sealed, err := sealSecret(colLLMKey, credJSON)
+	if err != nil {
+		return err
+	}
+	for _, id := range matches {
+		if _, err := d.Exec(`UPDATE llm_profiles SET api_key=$1, api_key_hint=$2 WHERE id=$3`, sealed, hint, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 func (d *DB) DeleteProfile(id int64) error {
 	return d.DeleteProfileContext(context.Background(), id)

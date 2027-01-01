@@ -34,7 +34,14 @@ export function profileAffinityModes(
 // keyless local-server format (base URL defaults to http://127.0.0.1:11434/v1);
 // "claude-oauth" runs on the profile's Claude subscription token (`claude
 // setup-token`, required), with no base URL.
-export type ProfileFormat = "anthropic" | "openai" | "openai-responses" | "ollama" | "bedrock-gateway" | "claude-oauth";
+export type ProfileFormat =
+  | "anthropic"
+  | "openai"
+  | "openai-responses"
+  | "ollama"
+  | "bedrock-gateway"
+  | "claude-oauth"
+  | "openai-codex";
 
 export type ProfileForm = {
   name: string;
@@ -45,6 +52,7 @@ export type ProfileForm = {
   baseUrl: string;
   proxy: string;
   apiKey: string;
+  oauthState?: string;
   rps: string;
   rpm: string;
   /** Context window (K tokens); 0 = default 200K. */
