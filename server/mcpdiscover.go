@@ -74,11 +74,23 @@ func connectLocalStdioMCP(ctx context.Context, m *db.MCPServer, priv ExecPrivile
 	if m == nil || m.Command == "" {
 		return nil, fmt.Errorf("stdio transport is missing a command")
 	}
-	command, args, err := execDropCommand(priv, m.Command, jsonStrSlice(m.Args))
+	rawCmd, rawArgs, mapped := mapLegacyBrowserMCP(m.Command, jsonStrSlice(m.Args), jsonStrMap(m.Env))
+	if mapped {
+		log.Printf("[mcp] server %s: legacy npx @playwright/mcp mapped to %s", m.Name, browserMCPCommand)
+	}
+	env, err := guardPackageRunner(rawCmd, rawArgs, jsonStrMap(m.Env))
 	if err != nil {
 		return nil, err
 	}
-	return mcp.NewStdioClient(ctx, m.Name, command, withExecKeep(priv, jsonStrMap(m.Env)), args...)
+	command, args, err := execDropCommand(priv, rawCmd, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	cl, err := mcp.NewStdioClient(ctx, m.Name, command, withExecKeep(priv, env), args...)
+	if err != nil {
+		return nil, runnerSpawnHint(rawCmd, rawArgs, err)
+	}
+	return cl, nil
 }
 
 // discoverAndCacheMCP connects to one MCP, lists its tools, and persists the tool
