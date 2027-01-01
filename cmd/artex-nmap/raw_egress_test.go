@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"io"
 	"strings"
 	"testing"
@@ -39,7 +40,7 @@ func TestRawEgressPassthrough(t *testing.T) {
 
 	// With the opt-in env set, -sU is handed to the stock nmap, not refused.
 	var out strings.Builder
-	rc := run([]string{"-sU", "-sV", "192.168.56.20"}, func(k string) string {
+	rc := run(context.Background(), []string{"-sU", "-sV", "192.168.56.20"}, func(k string) string {
 		if k == envRawEgress {
 			return "1"
 		}
@@ -64,7 +65,7 @@ func TestRawEgressDisabledStillRefusesUDP(t *testing.T) {
 
 	// No opt-in env: -sU must NOT reach the stock nmap; the shim refuses it.
 	var out, errOut strings.Builder
-	rc := run([]string{"-sU", "192.168.56.20"}, func(string) string { return "" }, &out, &errOut)
+	rc := run(context.Background(), []string{"-sU", "192.168.56.20"}, func(string) string { return "" }, &out, &errOut)
 	if called {
 		t.Fatal("stock nmap must not run without the raw-egress opt-in")
 	}
