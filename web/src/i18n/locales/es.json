@@ -3253,5 +3253,8 @@
   "No recent interruptions recorded.": "No se han registrado interrupciones recientes.",
   "Backup attempted": "Respaldo intentado",
   "No backup attempted": "Sin respaldo intentado",
-  "Failed to load pool status.": "No se pudo cargar el estado del pool."
+  "Failed to load pool status.": "No se pudo cargar el estado del pool.",
+  "Exhausted": "Agotado",
+  "Filter by status": "Filtrar por estado",
+  "No workers with this status.": "No hay workers con este estado."
 }

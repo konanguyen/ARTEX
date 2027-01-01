@@ -3253,5 +3253,8 @@
   "No recent interruptions recorded.": "尚無近期中斷記錄。",
   "Backup attempted": "已嘗試備援線路",
   "No backup attempted": "未嘗試備援線路",
-  "Failed to load pool status.": "無法載入集區狀態。"
+  "Failed to load pool status.": "無法載入集區狀態。",
+  "Exhausted": "已用盡",
+  "Filter by status": "依狀態篩選",
+  "No workers with this status.": "沒有此狀態的 Worker。"
 }

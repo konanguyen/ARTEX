@@ -3253,5 +3253,8 @@
   "No recent interruptions recorded.": "Son zamanlarda kaydedilen kesinti yok.",
   "Backup attempted": "Yedek denendi",
   "No backup attempted": "Yedek denenmedi",
-  "Failed to load pool status.": "Havuz durumu yüklenemedi."
+  "Failed to load pool status.": "Havuz durumu yüklenemedi.",
+  "Exhausted": "Tükendi",
+  "Filter by status": "Duruma göre filtrele",
+  "No workers with this status.": "Bu durumda worker yok."
 }

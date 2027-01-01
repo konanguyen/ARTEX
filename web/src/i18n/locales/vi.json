@@ -3253,5 +3253,8 @@
   "No recent interruptions recorded.": "Chưa ghi nhận gián đoạn nào gần đây.",
   "Backup attempted": "Đã thử backup",
   "No backup attempted": "Chưa thử backup",
-  "Failed to load pool status.": "Không thể tải trạng thái pool."
+  "Failed to load pool status.": "Không thể tải trạng thái pool.",
+  "Exhausted": "Đã cạn",
+  "Filter by status": "Lọc theo trạng thái",
+  "No workers with this status.": "Không có worker ở trạng thái này."
 }

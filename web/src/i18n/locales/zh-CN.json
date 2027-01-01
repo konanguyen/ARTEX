@@ -3253,5 +3253,8 @@
   "No recent interruptions recorded.": "暂无近期中断记录。",
   "Backup attempted": "已尝试备用线路",
   "No backup attempted": "未尝试备用线路",
-  "Failed to load pool status.": "无法加载连接池状态。"
+  "Failed to load pool status.": "无法加载连接池状态。",
+  "Exhausted": "已用尽",
+  "Filter by status": "按状态筛选",
+  "No workers with this status.": "没有此状态的 Worker。"
 }

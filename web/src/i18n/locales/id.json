@@ -3253,5 +3253,8 @@
   "No recent interruptions recorded.": "Tidak ada gangguan terbaru yang tercatat.",
   "Backup attempted": "Cadangan dicoba",
   "No backup attempted": "Tidak ada cadangan dicoba",
-  "Failed to load pool status.": "Gagal memuat status pool."
+  "Failed to load pool status.": "Gagal memuat status pool.",
+  "Exhausted": "Habis",
+  "Filter by status": "Filter menurut status",
+  "No workers with this status.": "Tidak ada worker dengan status ini."
 }

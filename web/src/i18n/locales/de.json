@@ -3253,5 +3253,8 @@
   "No recent interruptions recorded.": "Keine aktuellen Unterbrechungen erfasst.",
   "Backup attempted": "Backup versucht",
   "No backup attempted": "Kein Backup versucht",
-  "Failed to load pool status.": "Pool-Status konnte nicht geladen werden."
+  "Failed to load pool status.": "Pool-Status konnte nicht geladen werden.",
+  "Exhausted": "Erschöpft",
+  "Filter by status": "Nach Status filtern",
+  "No workers with this status.": "Keine Worker mit diesem Status."
 }
