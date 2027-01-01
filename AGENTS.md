@@ -31,8 +31,8 @@
 - Every new entry is written in English following Keep a Changelog (`## [Unreleased]` at the top).
 
 ## Git and communication
-- Test and commit each feature or fix immediately upon completion (one clean, verified commit per feature/task).
+- Test and commit each feature or fix immediately upon completion (one clean, verified commit per feature/task), rather than batching until the end.
 - Commit messages must be written in English and include a clear subject plus a concise body describing the change and relevant behavior/validation.
 - Target remote is `origin` (`konanguyen/ARTEX`) on branch `main`.
-- Do not push (`git push`) unless the user explicitly requests it.
+- Do not push (`git push`) during work; once all requested work is finished and committed, ask the user whether to push.
 - Report validation truthfully, distinguishing completed checks from blocked or skipped checks.
