@@ -3256,5 +3256,6 @@
   "Failed to load pool status.": "Gagal memuat status pool.",
   "Exhausted": "Habis",
   "Filter by status": "Filter menurut status",
-  "No workers with this status.": "Tidak ada worker dengan status ini."
+  "No workers with this status.": "Tidak ada worker dengan status ini.",
+  "No loaded workers with this status. Load older workers to check the rest.": "Tidak ada worker yang dimuat dengan status ini. Muat worker yang lebih lama untuk memeriksa sisanya."
 }

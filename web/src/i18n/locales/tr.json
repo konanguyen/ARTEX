@@ -3256,5 +3256,6 @@
   "Failed to load pool status.": "Havuz durumu yüklenemedi.",
   "Exhausted": "Tükendi",
   "Filter by status": "Duruma göre filtrele",
-  "No workers with this status.": "Bu durumda worker yok."
+  "No workers with this status.": "Bu durumda worker yok.",
+  "No loaded workers with this status. Load older workers to check the rest.": "Yüklenen worker'lar arasında bu durumda olan yok. Kalanları kontrol etmek için eski worker'ları yükleyin."
 }

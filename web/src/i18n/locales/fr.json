@@ -3256,5 +3256,6 @@
   "Failed to load pool status.": "Échec du chargement de l'état du pool.",
   "Exhausted": "Épuisé",
   "Filter by status": "Filtrer par statut",
-  "No workers with this status.": "Aucun worker avec ce statut."
+  "No workers with this status.": "Aucun worker avec ce statut.",
+  "No loaded workers with this status. Load older workers to check the rest.": "Aucun worker chargé n'a ce statut. Chargez les workers plus anciens pour vérifier les autres."
 }
