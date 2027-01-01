@@ -2458,6 +2458,10 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	key, opts, affinityErr := resolveAffinityInput(affinityInput{body.SessionHeaderKey, body.SessionHeaderMode, body.SessionRecoveryMode, body.PromptCacheKeyMode}, stored)
+	if p.Format == "claude-oauth" {
+		key, opts = claudeOAuthAffinity()
+		affinityErr = nil
+	}
 	if affinityErr != nil {
 		writeErr(w, 400, affinityErr.Error())
 		return
@@ -2503,7 +2507,12 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 				writeErr(w, 400, "enter the bearer token when changing the Bedrock gateway endpoint or proxy")
 				return
 			}
-			if stored.APIKey != "" {
+			switch {
+			case p.Format == "claude-oauth" && stored.Format != "claude-oauth":
+			case p.Format == "claude-oauth" && stored.APIKey != "":
+				writeErr(w, 400, "enter the CLAUDE_CODE_OAUTH_TOKEN again when changing the proxy; the saved token is only sent over the route it was saved for")
+				return
+			case p.Format != "claude-oauth" && stored.APIKey != "":
 				writeErr(w, 400, "enter the API key when changing the provider, base URL or proxy; the saved key is only sent over the route it was saved for")
 				return
 			}
@@ -2588,6 +2597,13 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if _, err := validate.NewProvider(); err != nil {
+			writeErr(w, 400, err.Error())
+			return
+		}
+	}
+	if p.Format == "claude-oauth" {
+		p.BaseURL = ""
+		if _, err := agent.ConfigFrom(p.Format, p.Model, "", p.APIKey, p.Proxy).NewProvider(); err != nil {
 			writeErr(w, 400, err.Error())
 			return
 		}
@@ -3242,6 +3258,10 @@ func (s *Server) pgListModels(w http.ResponseWriter, r *http.Request) {
 		if storedProfile != nil {
 			req.Proxy = storedProfile.Proxy
 		}
+	}
+	if strings.TrimSpace(req.Provider) == "claude-oauth" {
+		s.listClaudeModels(w, r, strings.TrimSpace(req.APIKey), strings.TrimSpace(req.Proxy), storedProfile)
+		return
 	}
 	// Resolve API key: form input > profile stored key. The stored key is only
 	// sent over the exact endpoint and proxy route it was saved for.

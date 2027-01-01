@@ -2758,7 +2758,7 @@ func (e *Engine) runIntent(ctx context.Context, t *Task, name string, worker *ag
 	switch {
 	case err != nil:
 		state, stop = "blocked", "the run ended on an error"
-		if isTaskLLMChainExhausted(err) {
+		if isTaskLLMQuotaBlocked(err) {
 			stop = db.StopNoModel
 		}
 	case reason == harness.ReasonMaxTurns:
@@ -2772,7 +2772,10 @@ func (e *Engine) runIntent(ctx context.Context, t *Task, name string, worker *ag
 		log.Printf("[worker %s] intent %d completed without persisted output (exhausted)", name, intent.ID)
 	}
 	var stateErr error
-	if state == "blocked" && isTaskLLMChainExhausted(err) {
+	if state == "blocked" && isTaskLLMQuotaBlocked(err) {
+		// Exhausted chain or a Claude subscription wait: the intent keeps its
+		// transcript and is reopened when quota returns (chain reset, or the
+		// subscription window resetting), resuming where it stopped.
 		stateErr = t.Store.SettleIntentClaimBlocked(intent.ID, token, db.IntentBlockedLLMQuota)
 	} else {
 		e.recordPuct(t, name, intent, token, state)

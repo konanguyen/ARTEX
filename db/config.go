@@ -238,12 +238,12 @@ func (d *DB) ProfileByName(name string) (*LLMProfile, error) {
 // PoolProfiles returns the failover chain in run order, api keys included: the
 // active profile first, then every other usable profile that isn't excluded, by
 // priority DESC (id ASC to stay stable). Profiles without an api key can't serve
-// a request — except Ollama ('ollama'), which is a keyless local server — so
-// they never enter the chain. The ordering IS the policy — callers walk the
-// slice front to back.
+// a request — except Ollama ('ollama'), which is a keyless local server, and
+// 'claude-oauth', which reports a missing token itself — so they never enter
+// the chain. The ordering IS the policy — callers walk the slice front to back.
 func (d *DB) PoolProfiles() ([]*LLMProfile, error) {
 	rows, err := d.Query(`SELECT ` + profileColsKey + ` FROM llm_profiles
-WHERE (COALESCE(api_key,'') <> '' OR format='ollama') AND (is_default OR NOT pool_exclude)
+WHERE (COALESCE(api_key,'') <> '' OR format IN ('ollama','claude-oauth')) AND (is_default OR NOT pool_exclude)
 ORDER BY is_default DESC, priority DESC, id ASC`)
 	if err != nil {
 		return nil, err
@@ -280,6 +280,14 @@ func (d *DB) SaveProfile(p *LLMProfile) (int64, error) {
 	// through ConfigFrom trims, so store the trimmed form or the raw value
 	// leaks into paths that assign it directly (the llm/test fallback).
 	p.APIKey = strings.TrimSpace(p.APIKey)
+	if p.Format == "claude-oauth" {
+		// The key is the profile's setup-token; a blank one keeps the saved
+		// token, as for any key. No endpoint is stored, and the Claude CLI makes the requests, so no session
+		// header or cache-key setting applies either.
+		p.BaseURL = ""
+		p.SessionHeaderKey = ""
+		p.Options = llmpolicy.Options{SessionHeaderMode: llmpolicy.Off, SessionRecoveryMode: llmpolicy.Off, PromptCacheKeyMode: llmpolicy.Off}
+	}
 	hint := ""
 	if len(p.APIKey) >= 4 {
 		hint = "…" + p.APIKey[len(p.APIKey)-4:]

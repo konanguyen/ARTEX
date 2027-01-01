@@ -375,6 +375,18 @@ func statusOf(err error) int {
 	return llmpolicy.HTTPStatus(err.Error())
 }
 
+// Pinned reports whether err must stay with the profile that produced it: it
+// is never handed to the next profile and never counts against the profile's
+// breaker. A provider opts in by returning an error (anywhere in the wrap
+// chain) with a PinnedToProfile() bool method that returns true. The
+// claude-oauth provider does this for every failure: a subscription's work
+// must not move to a profile that is billed per token, whether the
+// subscription is used up, near its limit, or the local bridge failed.
+func Pinned(err error) bool {
+	var p interface{ PinnedToProfile() bool }
+	return err != nil && errors.As(err, &p) && p.PinnedToProfile()
+}
+
 // tooLarge reports a 413 from the endpoint or its gateway.
 func tooLarge(err error) bool { return err != nil && statusOf(err) == 413 }
 
@@ -392,9 +404,10 @@ func exhausted(last error) error {
 // answered 413 (last), a later failure of any kind only ends that attempt: the
 // caller must still get the 413, because the harness compacts the context on it
 // and the smaller request may then fit the profile that sent it. A compatibility
-// rejection that was already retried ends the chain with or without a 413 before it.
+// rejection that was already retried ends the chain with or without a 413 before it,
+// and so does a Pinned error.
 func tryNext(ctx context.Context, last, err error) bool {
-	if llmpolicy.IsThinkingCompatibilityRetried(err) {
+	if Pinned(err) || llmpolicy.IsThinkingCompatibilityRetried(err) {
 		return false
 	}
 	return shouldFailover(ctx, err) || tooLarge(last) && !isContextErr(ctx, err)
@@ -420,6 +433,9 @@ func shouldFailover(ctx context.Context, err error) bool {
 		return false
 	}
 	if isContextErr(ctx, err) {
+		return false
+	}
+	if Pinned(err) {
 		return false
 	}
 	// A compatibility rejection already retried with the corrected thinking mode

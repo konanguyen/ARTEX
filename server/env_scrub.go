@@ -10,6 +10,8 @@ import "os"
 // can carry credentials in their userinfo (http://user:pass@proxy:3128). The archive
 // store also captures ARTEX_ARCHIVE_S3_* credentials during New, before the scrub,
 // so the client can use them without passing them to agent child processes.
+// CLAUDE_CODE_OAUTH_TOKEN is scrubbed too: claude-oauth profiles carry their own
+// token, and no child process of the server may inherit a Claude login.
 // NewManager also reads ARTEX_JEPA_TOKEN, the bearer token of the world model
 // service (jepa.FromEnv). telemetry.Init reads OTEL_EXPORTER_OTLP_HEADERS and
 // OTEL_EXPORTER_OTLP_TRACES_HEADERS, which usually carry the collector's
@@ -24,7 +26,7 @@ import "os"
 var secretEnv = []string{
 	"ARTEX_PG_DSN", "ARTEX_PG_PASSWORD", "ARTEX_SECRET_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
 	"ARTEX_LLM_API_KEY", "ARTEX_LLM_CUSTOM_HEADERS",
-	"ARTEX_LLM_PROXY", "ARTEX_LLM_BASE_URL",
+	"ARTEX_LLM_PROXY", "ARTEX_LLM_BASE_URL", "CLAUDE_CODE_OAUTH_TOKEN",
 	"ARTEX_ARCHIVE_S3_ACCESS_KEY_ID", "ARTEX_ARCHIVE_S3_SECRET_ACCESS_KEY", "ARTEX_ARCHIVE_S3_SESSION_TOKEN",
 	"ARTEX_JEPA_TOKEN",
 	"OTEL_EXPORTER_OTLP_HEADERS", "OTEL_EXPORTER_OTLP_TRACES_HEADERS",

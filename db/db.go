@@ -7,6 +7,9 @@
 //   - Put new DDL in migrations/lower_case.sql (see docs/ARCHITECTURE.md).
 //     Open applies pending files once, in dependency order, and records
 //     each in schema_migrations with the SHA-256 of its file.
+//   - This fork's own DDL goes in migrations_fork/NNNN_slug.sql, a separate
+//     track with its own numbering and table (migrate_fork.go), so upstream
+//     can keep appending to migrations/ without colliding.
 //   - A published migration is never edited: Open refuses to start when an
 //     applied migration's checksum no longer matches its file. Fix forward
 //     with a new migration instead.
@@ -599,12 +602,18 @@ func redactDriverError(err error) error {
 // Open connects, applies the schema (idempotent) and the embedded versioned
 // migrations, and seeds builtin rows.
 func Open(dsn string) (*DB, error) {
-	return openWithMigrations(dsn, migrationsFS())
+	return openWithTracks(dsn, migrationsFS(), forkMigrationsFS())
 }
 
 // openWithMigrations is Open with the migration set as a parameter, so tests
 // can pass an fstest.MapFS.
 func openWithMigrations(dsn string, migrations fs.FS) (*DB, error) {
+	return openWithTracks(dsn, migrations, forkMigrationsFS())
+}
+
+// openWithTracks is Open with both migration sets as parameters: upstream's
+// (schema_migrations) and the fork's own (fork_schema_migrations, migrate_fork.go).
+func openWithTracks(dsn string, migrations, forkMigrations fs.FS) (*DB, error) {
 	// dsn itself stays the configured identity: the suffixedTestDSN checks
 	// below compare it, and error/redaction paths report what the operator
 	// configured. Only the connection string handed to pgx carries the bound.
@@ -647,8 +656,16 @@ func openWithMigrations(dsn string, migrations fs.FS) (*DB, error) {
 		}
 		// Runs on conn, the lock holder; it must not call EnsureLLM*Table,
 		// whose own lock request would wait on conn forever.
+		// The fork's legacy rows leave schema_migrations first: upstream's track
+		// would otherwise refuse them as versions this binary does not ship.
+		if err := adoptLegacyForkMigrations(context.Background(), conn); err != nil {
+			return fmt.Errorf("adopt fork migrations: %w", err)
+		}
 		if err := applyMigrations(context.Background(), conn, migrations); err != nil {
 			return fmt.Errorf("apply migrations: %w", err)
+		}
+		if err := applyForkMigrations(context.Background(), conn, forkMigrations); err != nil {
+			return fmt.Errorf("apply fork migrations: %w", err)
 		}
 		if err := d.seedBuiltins(); err != nil {
 			return fmt.Errorf("seed builtins: %w", err)

@@ -320,6 +320,15 @@ func (s *Server) poolChain(headID int64, headProv llm.Provider, headCfg agent.Co
 }
 
 func (s *Server) poolFromProfiles(head *db.LLMProfile, headProv llm.Provider, headCfg agent.Config, profs []*db.LLMProfile, next map[int64]*provEntry) *llmpool.Pool {
+	// A Claude subscription profile (claude-oauth) is the end of any chain: its
+	// work never moves to a profile billed per token. Its errors are pinned
+	// (llmpool.Pinned) so the Pool never fails over from it; leaving the later
+	// members out also covers the Pool skipping it (a breaker restored from an
+	// older version, a context window too small for the request). Failing over
+	// TO a subscription from a paid head stays allowed.
+	if head.Format == string(agent.FormatClaudeOAuth) {
+		return nil
+	}
 	members := []*llmpool.Member{{
 		ID: head.ID, Name: head.Name, Model: head.Model, Format: head.Format,
 		Priority: head.Priority, Active: head.IsDefault, Rank: llmpool.RankActive,
@@ -338,6 +347,9 @@ func (s *Server) poolFromProfiles(head *db.LLMProfile, headProv llm.Provider, he
 		}
 		if m := s.poolMember(p, rank, retry, next); m != nil {
 			members = append(members, m)
+			if p.Format == string(agent.FormatClaudeOAuth) {
+				break // nothing after a subscription profile (see above)
+			}
 		}
 	}
 	if len(members) < 2 {

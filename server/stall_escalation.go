@@ -54,6 +54,9 @@ type stallEscalation struct {
 	intentID  int64 // 0 = a planning round
 	profileID int64
 	normalID  int64 // what the run falls back to, 0 = environment configuration
+	// normalSubscription: normalID is a claude-oauth profile, so a failed
+	// subscription call may fall back to it (stayOnProfile).
+	normalSubscription bool
 	// Output caps of a turn: the one the session sends and the profile's own.
 	sessionCap, ownCap int
 	off                atomic.Bool
@@ -229,6 +232,15 @@ func (s *Server) escalate(ctx context.Context, t *Task, route profileRoute, sett
 	if s.llmHealth.IsOpen(esc.profileID) {
 		esc.stayNormal(fmt.Errorf("the %s profile is cooling down after failed calls", route.profile))
 		return ctx
+	}
+	if cfg.Format == agent.FormatClaudeOAuth {
+		if hold := agent.ClaudeSubscriptionHold(agent.ClaudeCredentialKey(cfg.APIKey)); hold != nil {
+			esc.stayNormal(hold)
+			return ctx
+		}
+	}
+	if _, normalCfg, ok := s.providerForProfile(esc.normalID); ok {
+		esc.normalSubscription = normalCfg.Format == agent.FormatClaudeOAuth
 	}
 	esc.sessionCap, esc.ownCap = turnMaxTokens(runtime.maxTokens()), turnMaxTokens(cfg.MaxTokens)
 	next, previous := s.llmAuditProfile(esc.profileID), s.llmAuditProfile(esc.normalID)
