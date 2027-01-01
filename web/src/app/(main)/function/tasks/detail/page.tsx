@@ -54,6 +54,8 @@ import { formatShortDateTime } from "@/lib/format";
 import { setVisibleInterval } from "@/lib/polling";
 import type { LLMProfile, Task } from "@/lib/types";
 
+import { useTaskAlerts } from "@/hooks/use-task-alerts";
+
 import { ScopeApprovalBanner } from "./_components/scope-approval-banner";
 import { initialTaskDetailState, taskDetailReducer } from "./_state/task-detail.reducer";
 import { initTaskLLMControlState, type TaskLLMDraft, taskLLMControlReducer } from "./_state/task-llm-control.reducer";
@@ -276,6 +278,12 @@ function TaskDetailInner() {
     "sessions",
     TABS.map((tab) => tab.value),
   );
+  const { findingsUnread, findingsUnreadCount, markFindingViewed, markAllFindingsViewed } = useTaskAlerts(id);
+  React.useEffect(() => {
+    if (tab === "findings" && findingsUnreadCount > 0) {
+      markAllFindingsViewed();
+    }
+  }, [tab, findingsUnreadCount, markAllFindingsViewed]);
   const { pendingSummary, profiles } = state;
   const interceptPendingCount = pendingSummary.total;
   const archiving = state.requests.archive.pending;
@@ -569,6 +577,11 @@ function TaskDetailInner() {
                     {interceptPendingCount > 99 ? "99+" : interceptPendingCount}
                   </span>
                 )}
+                {tabItem.value === "findings" && findingsUnreadCount > 0 && (
+                  <span className="ms-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
+                    {findingsUnreadCount > 99 ? "99+" : findingsUnreadCount}
+                  </span>
+                )}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -593,7 +606,7 @@ function TaskDetailInner() {
           <DreamerSettings key={id} taskId={id} />
         </TabsContent>
         <TabsContent value="findings" className="mt-0">
-          <FindingsTab taskId={id} />
+          <FindingsTab taskId={id} unread={findingsUnread} onViewed={markFindingViewed} />
         </TabsContent>
         <TabsContent value="retests" className="mt-0">
           <RetestsTab key={id} taskId={id} />

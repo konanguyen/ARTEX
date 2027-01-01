@@ -18,6 +18,7 @@ import { api } from "@/lib/api";
 import { setVisibleInterval } from "@/lib/polling";
 import { useStoredSortPreference } from "@/lib/sort-preference";
 import { statusMeta } from "@/lib/status";
+import { findingAlertKey } from "@/lib/task-alerts";
 import type { Finding, FindingStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -38,10 +39,14 @@ function Row({
   f,
   contextTaskId,
   onStatus,
+  isUnread,
+  onViewed,
 }: {
   f: Finding;
   contextTaskId: string;
   onStatus: (f: Finding, next: FindingStatus) => void;
+  isUnread: boolean;
+  onViewed?: (f: Finding) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   const panelId = React.useId();
@@ -69,7 +74,10 @@ function Row({
           type="button"
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => {
+            if (isUnread) onViewed?.(f);
+            setOpen((o) => !o);
+          }}
           className="flex w-full min-w-0 items-start gap-2 rounded text-start focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronRightIcon
@@ -78,8 +86,15 @@ function Row({
           <span className="grid min-w-0 flex-1 @2xl:grid-cols-[6rem_minmax(0,1fr)] grid-cols-1 items-start gap-x-2 gap-y-1">
             <StatusBadge domain="severity" value={f.severity} dot className="w-fit max-w-full whitespace-normal" />
             <span className="flex min-w-0 flex-col items-start gap-1">
-              <span className={cn("max-w-full font-medium", open ? "wrap-anywhere" : "truncate")}>
-                {findingLabel(f)}
+              <span className="flex max-w-full items-center gap-1.5">
+                <span className={cn("min-w-0 font-medium", open ? "wrap-anywhere" : "truncate")}>
+                  {findingLabel(f)}
+                </span>
+                {isUnread && (
+                  <Badge variant="default" className="h-4 shrink-0 px-1.5 text-[10px]">
+                    {t("New")}
+                  </Badge>
+                )}
               </span>
               {f.inherited && f.source_task_id && (
                 <Badge variant="outline" className="wrap-anywhere h-auto max-w-full whitespace-normal">
@@ -172,7 +187,15 @@ function Row({
   );
 }
 
-export function FindingsTab({ taskId }: { taskId: string }) {
+export function FindingsTab({
+  taskId,
+  unread,
+  onViewed,
+}: {
+  taskId: string;
+  unread?: ReadonlySet<string>;
+  onViewed?: (f: Finding) => void;
+}) {
   const [findings, setFindings] = React.useState<Finding[]>([]);
   const [sortPreference, setSortPreference] = useStoredSortPreference(
     FINDING_SORT_PREFERENCE_KEY,
@@ -251,7 +274,14 @@ export function FindingsTab({ taskId }: { taskId: string }) {
           </button>
         </div>
         {items.map((f) => (
-          <Row key={f.id} f={f} contextTaskId={taskId} onStatus={onStatus} />
+          <Row
+            key={f.id}
+            f={f}
+            contextTaskId={taskId}
+            onStatus={onStatus}
+            isUnread={Boolean(unread?.has(findingAlertKey(f)))}
+            onViewed={onViewed}
+          />
         ))}
         {items.length === 0 && (
           <p className="px-4 py-8 text-center text-muted-foreground text-sm">
