@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/Autumn-27/artex/chatbridge"
@@ -243,6 +244,21 @@ func (s *Server) approvalMessageWithSecretsLimit(p db.ChatBridgePush, share bool
 	return formatApprovalMessage(p, share, secrets, s.bridgeApprovalsLink(), limit)
 }
 
+// plainVisible reports whether s is valid UTF-8 without control or format
+// characters (bidi overrides, zero-width characters), so what a chat shows is
+// what the tool receives.
+func plainVisible(s string) bool {
+	if !utf8.ValidString(s) {
+		return false
+	}
+	for _, r := range s {
+		if (unicode.IsControl(r) && r != '\n' && r != '\r' && r != '\t') || unicode.Is(unicode.Cf, r) {
+			return false
+		}
+	}
+	return true
+}
+
 func formatApprovalMessage(p db.ChatBridgePush, share bool, secrets []db.TaskSecret, link string, limit int) (string, bool) {
 	if limit <= 0 {
 		limit = chatbridge.DefaultTextLimit
@@ -284,9 +300,9 @@ func formatApprovalMessage(p db.ChatBridgePush, share bool, secrets []db.TaskSec
 		if reason != "" {
 			fmt.Fprintf(&body, "\nReason: %s", reason)
 		}
-		if inputChanged || reasonChanged {
+		if inputChanged || reasonChanged || !plainVisible(string(p.ToolInput)) {
 			allowOK = false
-			redactNote := "Part of the request was redacted, omitted, or truncated. Review and decide in ARTEX."
+			redactNote := "Part of the request was redacted, omitted, truncated, or contains hidden formatting. Review and decide in ARTEX."
 			if blockOnlyNote == "" {
 				blockOnlyNote = redactNote
 			} else {
