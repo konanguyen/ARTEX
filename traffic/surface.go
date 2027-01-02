@@ -199,6 +199,7 @@ WHERE lower(e.host) = ?`
 		deceptionRecords = append(deceptionRecords, deceptionRecord{
 			ID: id, TaskID: taskID, Host: hostName, Method: method, Template: tmpl,
 			URL: rawURL, Status: status, RespHeader: harHeadersToHTTP(respHeaders), RespBody: decodedResp,
+			BodyComplete: len(decodedResp) < surfaceMaxBodyParse,
 		})
 	}
 	if err := rows.Err(); err != nil {

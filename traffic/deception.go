@@ -480,7 +480,12 @@ type deceptionRecord struct {
 	Status     int
 	RespHeader http.Header
 	RespBody   []byte
-	Facts      honeypotFacts
+	// BodyComplete is true when RespBody holds the whole decoded body, not a
+	// capture truncated at the scan's parse cap. The mirrored-validator rule
+	// needs it: two bodies that share a capped prefix but differ past it would
+	// otherwise hash equal.
+	BodyComplete bool
+	Facts        honeypotFacts
 }
 
 // decoyRow is what the decoy analysis keeps of one exchange. It holds no body, no
@@ -499,6 +504,11 @@ type decoyRow struct {
 	bodyLen                       int
 	blank                         bool   // nothing but white space
 	body, bodyWithoutPath         uint64 // of the trimmed body
+	bodyWhole                     uint64 // of the untrimmed body, for the mirrored-validator rule
+	bodyComplete                  bool   // the capture holds the whole decoded body, not a truncated prefix
+	etag                          uint64 // of the strong ETag validator, 0 when absent or weak
+	encoding                      uint64 // of the Content-Encoding, so validators are compared within one encoding
+	reqURL                        uint64 // of the full request URL: the resource identity, for pairing
 	boilerplate                   bool   // a plain page addresses an AI agent
 	echoRisk                      bool
 	durationMS                    int64
@@ -513,7 +523,8 @@ func newDecoyRow(rec deceptionRecord, authority string) decoyRow {
 		id: rec.ID, taskID: rec.TaskID, host: rec.Host, method: rec.Method, authority: strings.Clone(authority),
 		path: deceptionRecordPath(rec), status: rec.Status, headers: newDecoyHeaders(rec.RespHeader),
 		bodyLen: len(rec.RespBody), echoRisk: rec.Facts.EchoRisk, durationMS: rec.Facts.DurationMS,
-		state: newStateFacts(rec),
+		etag: validatorEtagHash(rec.RespHeader), encoding: rowHash(normalizeContentEncoding(rec.RespHeader)),
+		reqURL: rowHash(strings.TrimSpace(rec.URL)), bodyComplete: rec.BodyComplete, state: newStateFacts(rec),
 	}
 	named := map[string]bool{}
 	for _, h := range ExtractDeceptionRouteHintsAt(rec.RespBody, rec.RespHeader, rec.URL) {
@@ -548,6 +559,7 @@ func newDecoyRow(rec deceptionRecord, authority string) decoyRow {
 	}
 	mention(text)
 	r.boilerplate = r.plainPage() && hasHoneypotBoilerplate(text)
+	r.bodyWhole = rowHash(text) // untrimmed: the mirrored rule must see whitespace-only changes
 	text = strings.TrimSpace(text)
 	r.blank = text == ""
 	r.body = rowHash(text)
@@ -752,6 +764,8 @@ func analyzeDeceptionGroup(records []decoyRow, marks map[string]string) (map[str
 	signals := unrenderedDecoySignals(records, prov, quar, active, edges, hostDisplay)
 	decoys, baseline := guessedDecoys(records)
 	signals = append(signals, guessedDecoySignals(records, decoys, baseline, quar, hostDisplay)...)
+	mirrored := mirroredValidatorDecoys(records)
+	signals = append(signals, mirroredValidatorSignals(records, mirrored, quar, hostDisplay)...)
 	var honeypot *PassiveSignal
 	if sig, ok := llmHoneypotSignal(records, hostDisplay); ok {
 		signals, honeypot = append(signals, sig), &sig

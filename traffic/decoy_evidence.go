@@ -188,6 +188,7 @@ func (t *Traffic) guessedDecoyWithBaseline(ctx context.Context, taskID int64, au
 				ID: id, TaskID: rowTask, Host: sigHost, Method: canonicalMethod(method),
 				Template: templateOrPath(tmpl, rawURL), URL: rawURL, Status: status,
 				RespHeader: harHeadersToHTTP(respHeaders), RespBody: decodedResp,
+				BodyComplete: len(decodedResp) < signalMaxBodyParse,
 			}, authority)
 			if !decodeBody {
 				rec.active = nil

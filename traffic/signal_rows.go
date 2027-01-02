@@ -168,7 +168,8 @@ func (t *Traffic) parseSignalRow(ctx context.Context, x signalExchange, host str
 	rec := deceptionRecord{
 		ID: id, TaskID: x.taskID, Host: host, Method: method, Template: rawTmpl,
 		URL: rawURL, Status: status, RespHeader: harHeadersToHTTP(respHeaders), RespBody: decodedResp,
-		Facts: honeypotFactsOf(x.durationMS, x.reqHead, rawURL, x.reqBody),
+		BodyComplete: len(decodedResp) < signalMaxBodyParse,
+		Facts:        honeypotFactsOf(x.durationMS, x.reqHead, rawURL, x.reqBody),
 	}
 	row.decoy = newDecoyRow(rec, deceptionRecordAuthority(rec))
 	row.access = newAccessExchange(method, tmpl, id, rawURL, status, mime, reqCT, reqHeaders, respHeaders, x.reqBody, respText)
