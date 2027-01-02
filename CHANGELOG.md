@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed & Security
+
+- **Upstream `BaaRai/ARTEX` sync (47 PRs)**: cherry-picked upstream fixes and hardening including sandbox/egress guards (`#2542`, `#2796`, `#2819`, `#2820`), URL/SSR/header/webhook validation (`#2557`, `#2743`, `#2746`, `#2804`, `#2815`, `#2817`, `#2821`, `#2827`, `#2828`), agent/traffic/DB reliability (`#1455`, `#1698`, `#1991`, `#2263`, `#2377`, `#2395`, `#2695`, `#2734`, `#2738`, `#2739`, `#2740`, `#2741`, `#2744`, `#2745`, `#2747`, `#2761`, `#2769`, `#2773`, `#2783`, `#2793`, `#2805`, `#2811`, `#2813`), and docs/tests (`#2787`, `#2788`, `#2798`, `#2799`, `#2806`, `#2810`, `#2755`, `#2756`, `#2757`).
+
 ## [0.7.7] - 2027-01-02
 
 ### Added
