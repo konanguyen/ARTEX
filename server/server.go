@@ -160,6 +160,7 @@ type Server struct {
 	llmOn              bool
 	llmProf            string // active LLM profile name (for llmrec tagging)
 	codexLogin         *openaiauth.LoginManager
+	ctfd               *ctfdManager
 
 	// chatBusy guards the per-task main-agent run: the chat handler launches the
 	// agent on the server's background ctx (not the request ctx) and returns
@@ -336,6 +337,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 	}
 	s.initSetupToken()
 	s.initCodexAuth()
+	s.ctfd = newCTFdManager()
 	s.loadPasswordVersion()
 	s.initSideQuestions()
 	s.startChunkUploadReaper()
@@ -1609,6 +1611,13 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "POST /api/llm/oauth/openai/start", perm.Authenticated, s.codexAuthStart)
 	s.handle(mux, "GET /api/llm/oauth/openai/status", perm.Authenticated, s.codexAuthStatus)
 	s.handle(mux, "POST /api/llm/oauth/openai/complete", perm.Authenticated, s.codexAuthComplete)
+	// CTFd direct integration (login, fetch challenges, download attachments, submit flag)
+	s.handle(mux, "POST /api/ctf/ctfd/login", perm.Authenticated, s.ctfdLogin)
+	s.handle(mux, "POST /api/ctf/ctfd/logout", perm.Authenticated, s.ctfdLogout)
+	s.handle(mux, "GET /api/ctf/ctfd/challenges", perm.Authenticated, s.ctfdChallenges)
+	s.handle(mux, "GET /api/ctf/ctfd/challenges/{id}", perm.Authenticated, s.ctfdChallengeDetail)
+	s.handle(mux, "POST /api/ctf/ctfd/download", perm.Authenticated, s.ctfdDownloadFiles)
+	s.handle(mux, "POST /api/ctf/ctfd/submit", perm.Authenticated, s.ctfdSubmitFlag)
 
 	// interception rule management
 	s.handle(mux, "GET /api/intercept/rules", perm.Authenticated, s.interceptListRules)
