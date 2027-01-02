@@ -187,14 +187,15 @@ WHERE lower(e.host) = ?`
 		}
 		respEncoding := ""
 		for _, h := range respHeaders {
-			if strings.EqualFold(strings.TrimSpace(h.Name), "content-encoding") {
-				respEncoding = strings.TrimSpace(h.Value)
+			// An identity line can stand before the one that names the compression.
+			if v := strings.TrimSpace(h.Value); strings.EqualFold(strings.TrimSpace(h.Name), "content-encoding") && !strings.EqualFold(v, "identity") {
+				respEncoding = v
 				break
 			}
 		}
 		decodedResp := []byte(nil)
 		if len(respBody) > 0 {
-			decodedResp = decodeSignalBodyPrefix(respBody, respEncoding, surfaceMaxBodyParse)
+			decodedResp = decodeSignalBodyPrefix(accessDechunk(respHeaders, respBody), respEncoding, surfaceMaxBodyParse)
 		}
 		deceptionRecords = append(deceptionRecords, deceptionRecord{
 			ID: id, TaskID: taskID, Host: hostName, Method: method, Template: tmpl,
