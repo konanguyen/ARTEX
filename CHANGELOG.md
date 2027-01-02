@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.7.7] - 2027-01-02
+
 ### Added
 
 - **CTF Solver tab & CTFd integration (`server/ctfd.go`, `/function/ctf`)**: added a dedicated CTF Solver sidebar tab with a Quick Launch sheet (`task_mode: "ctf"`, `seed_first_intent`, `turbo`, `bootstrap_grace_seconds`, `hypothesis_branches`, file upload), automatic flag extraction/copy from findings, and direct CTFd login (username/password or API token), challenge browsing, attachment download, and flag submission.
