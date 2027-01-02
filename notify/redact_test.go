@@ -252,3 +252,52 @@ func TestSameHostRedirectAllowed(t *testing.T) {
 		t.Fatalf("same-host redirects should not be refused: %v", err)
 	}
 }
+
+func TestRedactTransportErrorRedactsWrappedURLCredentials(t *testing.T) {
+	t.Parallel()
+	// 1. Plain inner error carrying a malformed Location URL with credentials
+	// (the shape net/http.Client.Do produces on malformed 3xx Location headers).
+	uerr := &url.Error{
+		Op:  "Post",
+		URL: "https://oapi.dingtalk.com/robot/send?access_token=" + leakProbeToken,
+		Err: fmt.Errorf(`failed to parse Location header "http://127.0.0.1:badport/robot/send?access_token=%s": invalid port`, leakProbeToken),
+	}
+	got := redactTransportError(uerr)
+	assertNoSecret(t, got, leakProbeToken)
+	if !strings.Contains(got, "oapi.dingtalk.com") {
+		t.Errorf("outer host should be kept for troubleshooting, got %q", got)
+	}
+
+	// 2. Nested *url.Error inside uerr.Err.
+	nested := &url.Error{
+		Op:  "Post",
+		URL: "https://oapi.dingtalk.com/robot/send?access_token=" + leakProbeToken,
+		Err: &url.Error{
+			Op:  "Get",
+			URL: "https://api.telegram.org/bot" + leakProbeToken + "/sendMessage",
+			Err: errors.New("connection reset by peer"),
+		},
+	}
+	gotNested := redactTransportError(nested)
+	assertNoSecret(t, gotNested, leakProbeToken)
+	if !strings.Contains(gotNested, "api.telegram.org") || !strings.Contains(gotNested, "connection reset by peer") {
+		t.Errorf("nested host and cause should remain useful, got %q", gotNested)
+	}
+}
+
+func TestMalformedLocationRedirectNeverLeaksCredentials(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Location", "http://127.0.0.1:badport/robot/send?access_token="+leakProbeToken)
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer srv.Close()
+
+	_, err := (dingTalkChannel{}).Send(context.Background(),
+		map[string]any{"webhook": srv.URL + "/robot/send?access_token=" + leakProbeToken},
+		Message{Items: []Item{{Severity: "high"}}})
+	if err == nil {
+		t.Fatal("malformed Location redirect should error")
+	}
+	assertNoSecret(t, err.Error(), leakProbeToken)
+}

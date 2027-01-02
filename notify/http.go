@@ -509,7 +509,7 @@ func redactTransportError(err error) string {
 			host = u.Host
 		}
 		if uerr.Err != nil {
-			return fmt.Sprintf("%s %s: %s", uerr.Op, host, uerr.Err)
+			return fmt.Sprintf("%s %s: %s", uerr.Op, host, redactTransportError(uerr.Err))
 		}
 		return fmt.Sprintf("%s %s: unknown error", uerr.Op, host)
 	}
