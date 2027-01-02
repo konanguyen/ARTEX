@@ -85,11 +85,17 @@ func TestSealedEnvironmentHandoff(t *testing.T) {
 		// The claude-oauth subscription login, handed to the sidecar from memory.
 		"CLAUDE_CODE_OAUTH_TOKEN": "sk-ant-oat01-test",
 	}
-	env := os.Environ()
+	// Not os.Environ(): the checks below look for the names anywhere in the block, so
+	// a variable of the host whose value contains one of them would fail the test.
+	env := []string{sealHelperEnv + "=1"}
+	for _, k := range []string{"PATH", "HOME", "TMPDIR"} {
+		if v, ok := os.LookupEnv(k); ok {
+			env = append(env, k+"="+v)
+		}
+	}
 	for k, v := range want {
 		env = append(env, k+"="+v)
 	}
-	env = append(env, sealHelperEnv+"=1")
 	cmd := exec.Command(os.Args[0], "-test.run=^TestSealedEnvironmentHandoff$")
 	cmd.Env = env
 	out, err := cmd.CombinedOutput()
