@@ -1,4 +1,13 @@
-import type { CodexAuthStatus, LLMCachePolicy, LLMPolicyInput } from "@/lib/types";
+import type {
+  CodexAuthStatus,
+  CTFdChallengeDetail,
+  CTFdChallengeSummary,
+  CTFdDownloadResult,
+  CTFdSession,
+  CTFdSubmitResult,
+  LLMCachePolicy,
+  LLMPolicyInput,
+} from "@/lib/types";
 
 // Real backend client. /api/* is proxied to the Go backend (next.config rewrites).
 // Returns the domain types in lib/types.ts. Shapes match the backend handlers;
@@ -483,6 +492,8 @@ export const api = {
     timeoutSeconds?: number;
     seedFirstIntent?: boolean;
     planHeartbeatSeconds?: number;
+    bootstrapGraceSeconds?: number;
+    hypothesisBranches?: number;
     coverageEnabled?: boolean;
     taskMode?: "goal" | "coverage" | "ctf";
     workerMemoryProfile?: "standard" | "heavy";
@@ -506,6 +517,8 @@ export const api = {
       timeout_seconds: input.timeoutSeconds ?? 0,
       seed_first_intent: input.seedFirstIntent ?? false,
       plan_heartbeat_seconds: input.planHeartbeatSeconds ?? 0, // 0 = the backend normalizes to the default 600 (10min)
+      bootstrap_grace_seconds: input.bootstrapGraceSeconds ?? undefined,
+      hypothesis_branches: input.hypothesisBranches ?? undefined,
       coverage_enabled: input.coverageEnabled ?? true, // on by default; false disables the asset coverage feature
       task_mode: input.taskMode, // undefined is dropped by JSON.stringify: backend defaults to "goal"
       worker_memory_profile: heavy ? "heavy" : undefined,
@@ -532,6 +545,31 @@ export const api = {
       { signal },
     ),
   taskCategories: () => get<{ categories: TaskCategory[] }>("/task-categories").then((r) => arr(r.categories)),
+  // ---- CTFd integration ----
+  ctfdLogin: (input: {
+    url: string;
+    mode: "credentials" | "token";
+    username?: string;
+    password?: string;
+    token?: string;
+  }) => post<CTFdSession>("/ctf/ctfd/login", input),
+  ctfdLogout: (session_id: string) => post<{ ok: boolean }>("/ctf/ctfd/logout", { session_id }),
+  ctfdChallenges: (session_id: string) =>
+    get<{ challenges: CTFdChallengeSummary[] }>(`/ctf/ctfd/challenges?session_id=${encodeURIComponent(session_id)}`).then((r) =>
+      arr(r.challenges),
+    ),
+  ctfdChallengeDetail: (session_id: string, challengeId: number) =>
+    get<{ challenge: CTFdChallengeDetail }>(
+      `/ctf/ctfd/challenges/${challengeId}?session_id=${encodeURIComponent(session_id)}`,
+    ).then((r) => r.challenge),
+  ctfdDownloadFiles: (input: {
+    session_id: string;
+    challenge_id: number;
+    challenge_name: string;
+    files: string[];
+  }) => post<CTFdDownloadResult>("/ctf/ctfd/download", input),
+  ctfdSubmitFlag: (input: { session_id: string; challenge_id: number; submission: string }) =>
+    post<CTFdSubmitResult>("/ctf/ctfd/submit", input),
   updateTask: (id: string, input: { name?: string; pinned?: boolean }) => patch<Task>(`/tasks/${id}`, input),
   setTaskTargetGate: (id: string, targetGate: boolean) => patch<Task>(`/tasks/${id}`, { target_gate: targetGate }),
   setTaskTurbo: (id: string, turbo: boolean) => patch<Task>(`/tasks/${id}`, { turbo }),

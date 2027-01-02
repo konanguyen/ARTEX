@@ -2350,3 +2350,49 @@ export interface ClaudeUsage {
   stop: number;
   credentials: ClaudeUsageCredential[];
 }
+
+// ---- CTF & CTFd ----
+
+export interface CTFdSession {
+  session_id: string;
+  url: string;
+  username?: string;
+  auth_mode: "credentials" | "token";
+}
+
+export interface CTFdChallengeSummary {
+  id: number;
+  name: string;
+  category: string;
+  value: number;
+  type?: string;
+  solved_by_me?: boolean;
+  solves?: number;
+  tags?: Array<{ value: string } | string>;
+}
+
+export interface CTFdChallengeDetail extends CTFdChallengeSummary {
+  description?: string;
+  connection_info?: string;
+  files?: string[];
+  hints?: Array<{ id?: number; content?: string; cost?: number }>;
+  state?: string;
+  max_attempts?: number;
+  attempts?: number;
+}
+
+export interface CTFdDownloadedFile {
+  name: string;
+  path: string;
+  size: number;
+}
+
+export interface CTFdDownloadResult {
+  dir: string;
+  files: CTFdDownloadedFile[];
+}
+
+export interface CTFdSubmitResult {
+  status: string;
+  message?: string;
+}
