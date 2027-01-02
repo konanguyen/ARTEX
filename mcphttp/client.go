@@ -1112,15 +1112,33 @@ func (c *Client) legacyRoundTrip(ctx context.Context, body rpcRequest, expectRes
 // parseSSE reads an SSE stream and returns the first data frame that is a JSON-RPC
 // response matching wantID (server-to-client requests/notifications are skipped).
 func parseSSE(r io.Reader, wantID int) (*rpcResponse, error) {
-	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 0, 64*1024), 8*1024*1024)
+	br := bufio.NewReaderSize(r, 64*1024)
 	var dataBuf strings.Builder
+	hasData := false
+	appendData := func(line string) error {
+		chunk := strings.TrimPrefix(line, "data:")
+		chunk = strings.TrimPrefix(chunk, " ")
+		extra := len(chunk)
+		if hasData {
+			extra++
+		}
+		if extra > mcpMaxRPCBytes-dataBuf.Len() {
+			return fmt.Errorf("mcp: sse payload exceeds %d bytes", mcpMaxRPCBytes)
+		}
+		if hasData {
+			dataBuf.WriteByte('\n')
+		}
+		dataBuf.WriteString(chunk)
+		hasData = true
+		return nil
+	}
 	flush := func() (*rpcResponse, bool) {
-		if dataBuf.Len() == 0 {
+		if !hasData {
 			return nil, false
 		}
 		payload := dataBuf.String()
 		dataBuf.Reset()
+		hasData = false
 		var out rpcResponse
 		if err := json.Unmarshal([]byte(payload), &out); err != nil {
 			return nil, false
@@ -1130,8 +1148,25 @@ func parseSSE(r io.Reader, wantID int) (*rpcResponse, error) {
 		}
 		return &out, true
 	}
-	for sc.Scan() {
-		line := sc.Text()
+	var skipLF bool
+	for {
+		line, err := readLimitedSSELine(br, mcpMaxRPCBytes, &skipLF)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				line = strings.TrimRight(line, "\r\n")
+				if strings.HasPrefix(line, "data:") {
+					if capErr := appendData(line); capErr != nil {
+						return nil, capErr
+					}
+				}
+				if resp, ok := flush(); ok {
+					return resp, nil
+				}
+				return nil, fmt.Errorf("mcp: no matching response in event stream")
+			}
+			return nil, err
+		}
+		line = strings.TrimRight(line, "\r\n")
 		if line == "" { // event boundary
 			if resp, ok := flush(); ok {
 				return resp, nil
@@ -1139,19 +1174,11 @@ func parseSSE(r io.Reader, wantID int) (*rpcResponse, error) {
 			continue
 		}
 		if strings.HasPrefix(line, "data:") {
-			dataBuf.WriteString(strings.TrimSpace(line[len("data:"):]))
-			if dataBuf.Len() > mcpMaxRPCBytes {
-				return nil, fmt.Errorf("mcp: sse payload exceeds %d bytes", mcpMaxRPCBytes)
+			if capErr := appendData(line); capErr != nil {
+				return nil, capErr
 			}
 		}
 	}
-	if resp, ok := flush(); ok {
-		return resp, nil
-	}
-	if err := sc.Err(); err != nil {
-		return nil, err
-	}
-	return nil, fmt.Errorf("mcp: no matching response in event stream")
 }
 
 // readSnippet returns the start of an error response body, quoted: the body is

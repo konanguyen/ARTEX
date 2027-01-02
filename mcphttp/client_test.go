@@ -360,6 +360,47 @@ func TestParseSSECapsPayload(t *testing.T) {
 	}
 }
 
+func TestParseSSEBareCRAndMultilineFraming(t *testing.T) {
+	cases := []struct {
+		name   string
+		stream string
+		wantID int
+	}{
+		{
+			name: "bare CR notification followed by response",
+			stream: "event: message\r" +
+				"data: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\"}\r\r" +
+				"event: message\r" +
+				"data: {\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"ok\":true}}\r\r",
+			wantID: 7,
+		},
+		{
+			name:   "bare CR multiline data at clean EOF without trailing blank line",
+			stream: "data: {\"jsonrpc\":\"2.0\",\r" + "data: \"id\":9,\r" + "data: \"result\":{\"ok\":true}}\r",
+			wantID: 9,
+		},
+		{
+			name:   "mixed CRLF and bare CR multiline JSON",
+			stream: "data: {\"jsonrpc\":\"2.0\",\r\n" + "data: \"id\":11,\"result\":\r" + "data: {\"ok\":true}}\r\n\r\n",
+			wantID: 11,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			resp, err := parseSSE(strings.NewReader(tc.stream), tc.wantID)
+			if err != nil {
+				t.Fatalf("parseSSE(%s) failed: %v", tc.name, err)
+			}
+			if resp == nil || resp.ID != tc.wantID {
+				t.Fatalf("got resp=%+v, want ID=%d", resp, tc.wantID)
+			}
+			if string(resp.Result) != `{"ok":true}` {
+				t.Fatalf("got result=%s, want %s", resp.Result, `{"ok":true}`)
+			}
+		})
+	}
+}
+
 func TestStreamableClientSSEContentType(t *testing.T) {
 	srv := newLocalMCPServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req rpcRequest
