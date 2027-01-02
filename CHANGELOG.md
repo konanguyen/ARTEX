@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **CTF Solver tab & CTFd integration (`server/ctfd.go`, `/function/ctf`)**: added a dedicated CTF Solver sidebar tab with a Quick Launch sheet (`task_mode: "ctf"`, `seed_first_intent`, `turbo`, `bootstrap_grace_seconds`, `hypothesis_branches`, file upload), automatic flag extraction/copy from findings, and direct CTFd login (username/password or API token), challenge browsing, attachment download, and flag submission.
+- **Core CTF skills (`ljagiello/ctf-skills`, MIT)**: imported and audited 7 core CTF skills (`solve-challenge`, `ctf-web`, `ctf-pwn`, `ctf-crypto`, `ctf-reverse`, `ctf-forensics`, `ctf-misc`) under `skills/`.
+
 - **Unread findings badge on task tabs (`failsafe-security/artex` `#44`, `#45`)**: track unseen task findings per task in local storage and show an unread counter badge on the task detail Findings tab.
 - **SearXNG web search tool (`failsafe-security/artex` `#43`)**: added the `web_search` tool backed by a user-configured SearXNG instance (`SearxngURL` setting, SSRF guard, worker tool wiring, Settings UI, and `docs/searxng.md`).
 - **ChatGPT subscription OAuth provider (`AntiFox-AI/antifox` `#20`)**: added `openai-codex` format with PKCE "Sign in with ChatGPT" flow (`openaiauth/`), `codexTransport` + stream-accumulated `Complete` (`agent/openai_codex.go`), encrypted token refresh persistence (`db/config.go`), server OAuth endpoints (`server/codex_auth.go`), `ChatGPTSignIn` UI, and localization across all 9 UI locales.
